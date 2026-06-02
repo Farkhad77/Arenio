@@ -1,0 +1,31 @@
+﻿using Arenio.Application.Abstracts.Repositories;
+using Arenio.Application.Abstracts.Services;
+using Arenio.Persistence.Repositories;
+using Arenio.Persistence.Services;
+using Microsoft.Extensions.DependencyInjection;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Arenio.Persistence
+{
+    public static class ServiceRegistration
+    {
+        public static void RegisterService(this IServiceCollection services)
+        {
+            #region Repositories
+            services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+           services.AddScoped<IStadiumRepository, StadiumRepository>();
+           services.AddScoped<IBookingRepository, BookingRepository>();
+
+            #endregion
+            #region Services
+            services.AddScoped < IUserService, UserService>();
+            services.AddScoped<IRoleService,  RoleService>();
+            services.AddScoped<IEmailService, EmailService>();
+            #endregion
+        }
+    }
+}
