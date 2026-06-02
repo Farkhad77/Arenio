@@ -1,0 +1,308 @@
+﻿using Arenio.Application.Abstracts.Services;
+using Arenio.Application.DTOs.UserDtos;
+using Arenio.Application.Settings;
+using Arenio.Domain.Entities;
+using Arenio.Persistence.Contexts;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
+using System.Net;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+
+namespace Arenio.Persistence.Services
+{
+    public class UserService : IUserService
+    {
+        private readonly UserManager<User> _userManager;
+        private readonly SignInManager<User> _signInManager;
+        private readonly JWTSettings _jwtSetting;
+        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IRoleService _roleService;
+        private readonly ArenioDbContext _context;
+        private readonly IOtpService _otpService;
+        private readonly IDatabase _db;
+
+        public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
+            IOptions<JWTSettings> jwtSetting,
+            RoleManager<IdentityRole> roleManager, IRoleService roleService,
+            ArenioDbContext context,
+            IOtpService otpService
+            
+            )
+        {
+            _userManager = userManager;
+            _signInManager = signInManager;
+            _jwtSetting = jwtSetting.Value;
+            _roleManager = roleManager;
+            _roleService = roleService;
+            _context = context;
+            _otpService = otpService;
+           
+
+        }
+        public async Task<BaseResponse<PagedResponse<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
+        {
+            var query = _userManager.Users;
+
+            var totalRecords = await query.CountAsync();
+
+            var users = await query
+                .OrderBy(u => u.UserName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    PersonalNO = u.PersonalNO,
+                    FullName = u.FullName,
+                    Email = u.Email,
+                    TradeBalance = u.TradeBalance,
+                    LastLoginDate = u.LastLoginDate
+                })
+                .ToListAsync();
+
+            if (!users.Any())
+                return new BaseResponse<PagedResponse<UserDto>>("No users found", HttpStatusCode.NotFound);
+
+            var pagedResponse = new PagedResponse<UserDto>(users, totalRecords, pageNumber, pageSize);
+
+            return new BaseResponse<PagedResponse<UserDto>>(pagedResponse, "Users retrieved successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<UserDto>> GetByIdAsync(string id)
+        {
+            var user = await _userManager.Users
+                .Where(u => u.Id == id)
+                .Select(u => new UserDto
+                {
+                    Id = u.Id,
+                    PersonalNO = u.PersonalNO,
+                    FullName = u.FullName,
+                    Email = u.Email,
+                    TradeBalance = u.TradeBalance,
+                    LastLoginDate = u.LastLoginDate
+                })
+                .FirstOrDefaultAsync();
+
+            if (user == null)
+                return new BaseResponse<UserDto>("User not found", HttpStatusCode.NotFound);
+
+            return new BaseResponse<UserDto>(user, "User retrieved successfully", HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> DeleteAsync(string id)
+        {
+            var user = await _userManager.FindByIdAsync(id);
+
+            if (user == null)
+                return new BaseResponse<string>("User not found", HttpStatusCode.NotFound);
+
+            var result = await _userManager.DeleteAsync(user);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                return new BaseResponse<string>($"Failed to delete user: {errors}", HttpStatusCode.BadRequest);
+            }
+
+            return new BaseResponse<string>("User deleted successfully", HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto)
+        {
+
+            var existEmail = await _userManager.FindByEmailAsync(dto.Email);
+            if (existEmail != null)
+                return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
+
+
+            var existPhone = await _userManager.Users
+                .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
+            if (existPhone != null)
+                return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
+
+
+            var existPersonalNo = await _userManager.Users
+                .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
+            if (existPersonalNo != null)
+                return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
+
+
+            var pendingUser = new PendingUserDto
+            {
+                FullName = dto.FullName,
+                Email = dto.Email,
+                PhoneNumber = dto.PhoneNumber,
+                PersonalNO = dto.PersonalNO,
+                Password = dto.Password
+            };
+
+            var jsonData = JsonSerializer.Serialize(pendingUser);
+            await _db.StringSetAsync($"pendinguser:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
+
+
+            await _otpService.GenerateOtpByEmailAsync(dto.Email);
+
+            return new BaseResponse<string>("OTP sent to your email. Please confirm.", HttpStatusCode.OK);
+        }
+
+
+        public async Task<BaseResponse<TokenResponse>> Login(UserLoginDto dto)
+        {
+            var existedEmail = await _userManager.FindByEmailAsync(dto.Email);
+            if (existedEmail is null)
+            {
+                return new("Email or password is wrong.", null, HttpStatusCode.NotFound);
+            }
+
+
+            if (!existedEmail.EmailConfirmed)
+            {
+                return new("Please confirm your email before logging in.", null, HttpStatusCode.BadRequest);
+            }
+
+
+            var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
+            if (!passwordValid)
+            {
+                return new("Email or password is wrong.", null, HttpStatusCode.BadRequest);
+            }
+
+
+            existedEmail.LastLoginDate = DateTime.UtcNow;
+            await _userManager.UpdateAsync(existedEmail);
+
+            var token = await GenerateTokensAsync(existedEmail);
+            return new("Token generated", token, HttpStatusCode.OK);
+        }
+
+        private async Task<TokenResponse> GenerateTokensAsync(User user)
+        {
+            var tokenHandler = new JwtSecurityTokenHandler();
+            var key = Encoding.UTF8.GetBytes(_jwtSetting.SecretKey);
+
+
+            var userRoles = await _userManager.GetRolesAsync(user);
+
+
+            var claims = new List<Claim>
+    {
+        new Claim(ClaimTypes.Email, user.Email!),
+
+
+        new Claim(ClaimTypes.NameIdentifier, user.Id),
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+    };
+
+
+            foreach (var role in userRoles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+            var permissions = _roleService.GetPermissionsByRoles(userRoles.ToList());
+            foreach (var permission in permissions)
+            {
+                claims.Add(new Claim("permission", permission));
+            }
+
+
+            var tokenDescriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claims),
+                Expires = DateTime.UtcNow.AddMinutes(_jwtSetting.ExpiryMinutes),
+                Issuer = _jwtSetting.Issuer,
+                Audience = _jwtSetting.Audience,
+                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+            };
+
+
+            var token = tokenHandler.CreateToken(tokenDescriptor);
+            var jwt = tokenHandler.WriteToken(token);
+
+            var refreshToken = GenerateRefreshToken();
+            var refreshTokenExpiryDate = DateTime.UtcNow.AddHours(2);
+
+            user.RefreshToken = refreshToken;
+            user.ExpiryDate = refreshTokenExpiryDate;
+            await _userManager.UpdateAsync(user);
+
+            return new TokenResponse
+            {
+                Token = jwt,
+                RefreshToken = refreshToken,
+                ExpireDate = tokenDescriptor.Expires!.Value
+            };
+        }
+        private ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
+        {
+            var tokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateIssuerSigningKey = true,
+                ValidateLifetime = false,
+                ValidIssuer = _jwtSetting.Issuer,
+                ValidAudience = _jwtSetting.Audience,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSetting.SecretKey))
+            };
+
+            var tokenHandler = new JwtSecurityTokenHandler();
+            try
+            {
+                var principal = tokenHandler.ValidateToken(token, tokenValidationParameters, out SecurityToken securityToken);
+
+                if (securityToken is not JwtSecurityToken jwtSecurityToken ||
+                    !jwtSecurityToken.Header.Alg.Equals(SecurityAlgorithms.HmacSha256, StringComparison.InvariantCultureIgnoreCase))
+                    return null;
+
+                return principal;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private string GenerateRefreshToken()
+        {
+            var randomNumber = new byte[64];
+            using var rng = RandomNumberGenerator.Create();
+            rng.GetBytes(randomNumber);
+            return Convert.ToBase64String(randomNumber);
+        }
+
+
+        public async Task<BaseResponse<TokenResponse>> RefreshTokenAsync(RefreshTokenRequest request)
+        {
+            var principal = GetPrincipalFromExpiredToken(request.AccessToken);
+            if (principal == null)
+                return new("Invalid access token", null, HttpStatusCode.Unauthorized);
+
+            var userId = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            var user = await _userManager.FindByIdAsync(userId!);
+
+            if (user == null)
+                return new("User not found", null, HttpStatusCode.NotFound);
+
+
+            if (user.RefreshToken is null || user.RefreshToken != request.RefreshToken || user.ExpiryDate < DateTime.UtcNow)
+                return new("Invalid refresh token", null, HttpStatusCode.BadRequest);
+
+
+            var newAccessToken = await GenerateTokensAsync(user);
+            return new("Token refreshed", newAccessToken, HttpStatusCode.OK);
+        }
+
+
+    }
+}
+}
