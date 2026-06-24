@@ -12,7 +12,7 @@ namespace Arenio.Application.DTOs.UserDtos
         public string FullName { get; set; } = null!;
         public string Password { get; set; } = null!;
         public string Email { get; set; } = null!;
-        public string PersonalNO { get; set; } = null!;
+   
         public string PhoneNumber { get; set; }
         
     }

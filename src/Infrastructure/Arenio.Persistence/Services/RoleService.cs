@@ -135,5 +135,14 @@ namespace Arenio.Persistence.Services
 
             return new BaseResponse<string>("Permissions added successfully", HttpStatusCode.OK);
         }
+
+        public List<string> GetPermissionsByRoles(List<string> roles)
+        {
+            return PermissionHelper.GetAllPermissions()
+                .Where(kvp => roles.Contains(kvp.Key))
+                .SelectMany(kvp => kvp.Value)
+                .Distinct()
+                .ToList();
+        }
     }
 }

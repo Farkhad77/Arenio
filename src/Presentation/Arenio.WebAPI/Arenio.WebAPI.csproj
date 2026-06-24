@@ -17,6 +17,8 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="8.0.16" />
+    <PackageReference Include="StackExchange.Redis" Version="3.0.7" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
@@ -24,10 +26,6 @@
     <ProjectReference Include="..\..\Core\Arenio.Application\Arenio.Application.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Arenio.Infrastructure\Arenio.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Arenio.Persistence\Arenio.Persistence.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Controllers\" />
   </ItemGroup>
 
 </Project>
