@@ -18,6 +18,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+using StackExchange.Redis;
+using IDatabase = StackExchange.Redis.IDatabase;
 
 namespace Arenio.Persistence.Services
 {
@@ -31,14 +33,15 @@ namespace Arenio.Persistence.Services
         private readonly ArenioDbContext _context;
         private readonly IOtpService _otpService;
         private readonly IDatabase _db;
+        private readonly IConnectionMultiplexer _redisConnection;
 
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
             RoleManager<IdentityRole> roleManager, IRoleService roleService,
             ArenioDbContext context,
-            IOtpService otpService
+            IOtpService otpService, IConnectionMultiplexer redisConnection)
             
-            )
+            
         {
             _userManager = userManager;
             _signInManager = signInManager;
@@ -47,7 +50,8 @@ namespace Arenio.Persistence.Services
             _roleService = roleService;
             _context = context;
             _otpService = otpService;
-           
+            _redisConnection = redisConnection;
+            _db = _redisConnection.GetDatabase();
 
         }
         public async Task<BaseResponse<PagedResponse<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
@@ -63,10 +67,10 @@ namespace Arenio.Persistence.Services
                 .Select(u => new UserDto
                 {
                     Id = u.Id,
-                    PersonalNO = u.PersonalNO,
+                    
                     FullName = u.FullName,
                     Email = u.Email,
-                    TradeBalance = u.TradeBalance,
+                 
                     LastLoginDate = u.LastLoginDate
                 })
                 .ToListAsync();
@@ -85,11 +89,10 @@ namespace Arenio.Persistence.Services
                 .Where(u => u.Id == id)
                 .Select(u => new UserDto
                 {
-                    Id = u.Id,
-                    PersonalNO = u.PersonalNO,
+                    Id = u.Id,                  
                     FullName = u.FullName,
                     Email = u.Email,
-                    TradeBalance = u.TradeBalance,
+                    
                     LastLoginDate = u.LastLoginDate
                 })
                 .FirstOrDefaultAsync();
@@ -131,22 +134,21 @@ namespace Arenio.Persistence.Services
                 return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
 
 
-            var existPersonalNo = await _userManager.Users
-                .FirstOrDefaultAsync(u => u.PersonalNO == dto.PersonalNO);
-            if (existPersonalNo != null)
-                return new BaseResponse<string>("This personal number is already registered", HttpStatusCode.BadRequest);
-
+           
 
             var pendingUser = new PendingUserDto
             {
                 FullName = dto.FullName,
                 Email = dto.Email,
                 PhoneNumber = dto.PhoneNumber,
-                PersonalNO = dto.PersonalNO,
+               
                 Password = dto.Password
             };
 
             var jsonData = JsonSerializer.Serialize(pendingUser);
+            if (_db == null) throw new Exception("_db is null");
+            if (dto == null) throw new Exception("dto is null");
+            if (string.IsNullOrEmpty(dto.Email)) throw new Exception("Email is empty");
             await _db.StringSetAsync($"pendinguser:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
 
 
@@ -305,4 +307,4 @@ namespace Arenio.Persistence.Services
 
     }
 }
-}
+

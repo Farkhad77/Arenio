@@ -9,6 +9,7 @@ namespace Arenio.Domain.Entities
 {
     public class User : IdentityUser
     {
+        public string FullName { get; set; }
         public DateTime LastLoginDate;
         public string? RefreshToken { get; set; }
         public DateTime? ExpiryDate { get; set; }

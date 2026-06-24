@@ -25,6 +25,7 @@ namespace Arenio.Persistence
             services.AddScoped < IUserService, UserService>();
             services.AddScoped<IRoleService,  RoleService>();
             services.AddScoped<IEmailService, EmailService>();
+            services.AddScoped<IOtpService, OtpService>();
             #endregion
         }
     }
