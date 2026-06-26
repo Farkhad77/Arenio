@@ -10,11 +10,12 @@ namespace Arenio.Domain.Entities
     public class User : IdentityUser
     {
         public string FullName { get; set; }
-        public DateTime LastLoginDate;
+
+        public DateTime LastLoginDate { get; set; }
+
         public string? RefreshToken { get; set; }
-        public DateTime? ExpiryDate { get; set; }
+        public DateTime? RefreshTokenExpiryDate { get; set; }
+
         public ICollection<Booking> Bookings { get; set; }
-        public ICollection<Stadium> OwnedStadiums { get; set; }
-     
     }
 }

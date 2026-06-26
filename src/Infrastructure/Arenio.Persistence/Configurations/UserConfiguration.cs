@@ -13,9 +13,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasMany(x => x.OwnedStadiums)
-            .WithOne(x => x.Owner)
-            .HasForeignKey(x => x.OwnerId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.Property(x => x.FullName)
+            .IsRequired()
+            .HasMaxLength(150);
+
+        builder.Property(x => x.RefreshToken)
+            .HasMaxLength(500);
     }
 }

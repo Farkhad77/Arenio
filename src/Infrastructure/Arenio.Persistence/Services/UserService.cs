@@ -244,7 +244,7 @@ namespace Arenio.Persistence.Services
             var refreshTokenExpiryDate = DateTime.UtcNow.AddHours(2);
 
             user.RefreshToken = refreshToken;
-            user.ExpiryDate = refreshTokenExpiryDate;
+            user.RefreshTokenExpiryDate = refreshTokenExpiryDate;
             await _userManager.UpdateAsync(user);
 
             return new TokenResponse
@@ -306,7 +306,7 @@ namespace Arenio.Persistence.Services
                 return new("User not found", null, HttpStatusCode.NotFound);
 
 
-            if (user.RefreshToken is null || user.RefreshToken != request.RefreshToken || user.ExpiryDate < DateTime.UtcNow)
+            if (user.RefreshToken is null || user.RefreshToken != request.RefreshToken || user.RefreshTokenExpiryDate < DateTime.UtcNow)
                 return new("Invalid refresh token", null, HttpStatusCode.BadRequest);
 
 

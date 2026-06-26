@@ -17,11 +17,11 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
         builder.Property(x => x.PricePerHour).HasColumnType("decimal(18,2)");
         builder.Property(x => x.Size).IsRequired().HasMaxLength(20);
         builder.Property(x => x.SurfaceType).IsRequired().HasMaxLength(50);
-        builder.Property(x => x.OwnerId).IsRequired();
+        builder.Property(x => x.StadiumOwnerProfileId).IsRequired();
 
-        builder.HasOne(x => x.Owner)
+        builder.HasOne(x => x.StadiumOwnerProfile)
             .WithMany(x => x.OwnedStadiums)
-            .HasForeignKey(x => x.OwnerId)
+            .HasForeignKey(x => x.StadiumOwnerProfileId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
