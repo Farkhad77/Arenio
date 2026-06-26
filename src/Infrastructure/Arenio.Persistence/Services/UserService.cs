@@ -20,6 +20,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using StackExchange.Redis;
 using IDatabase = StackExchange.Redis.IDatabase;
+using Arenio.Application.Abstracts.Helpers;
 
 namespace Arenio.Persistence.Services
 {
@@ -206,14 +207,23 @@ namespace Arenio.Persistence.Services
     };
 
 
-            foreach (var role in userRoles)
+           
+
+            foreach (var roleName in userRoles)
             {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
-            var permissions = _roleService.GetPermissionsByRoles(userRoles.ToList());
-            foreach (var permission in permissions)
-            {
-                claims.Add(new Claim("permission", permission));
+                claims.Add(new Claim(ClaimTypes.Role, roleName));
+
+                var role = await _roleManager.FindByNameAsync(roleName);
+
+                if (role == null)
+                    continue;
+
+                var roleClaims = await _roleManager.GetClaimsAsync(role);
+
+                foreach (var claim in roleClaims.Where(c => c.Type == "Permission"))
+                {
+                    claims.Add(claim);
+                }
             }
 
 
