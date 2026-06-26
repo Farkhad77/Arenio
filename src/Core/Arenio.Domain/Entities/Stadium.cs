@@ -9,7 +9,6 @@ namespace Arenio.Domain.Entities
 {
     public class Stadium : BaseEntity
     {
-     
         public string Name { get; set; }
         public string Description { get; set; }
 
@@ -20,16 +19,17 @@ namespace Arenio.Domain.Entities
         public double Longitude { get; set; }
 
         public decimal PricePerHour { get; set; }
-        public string Size { get; set; } // 5x5, 7x7, 11x11
-        public string SurfaceType { get; set; } // süni ot və s.
 
-        // FK
-        public string OwnerId { get; set; }
-        public User Owner { get; set; }
+        public string Size { get; set; } // 5x5, 7x7, 11x11
+        public string SurfaceType { get; set; }
+
+        // FK → OWNER PROFILE
+        public string StadiumOwnerProfileId { get; set; }
+        public StadiumOwnerProfile StadiumOwnerProfile { get; set; }
 
         // Navigation
         public ICollection<Booking> Bookings { get; set; }
         public ICollection<TimeSlot> TimeSlots { get; set; }
-     }
     }
+}
 

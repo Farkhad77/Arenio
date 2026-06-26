@@ -141,10 +141,6 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("OwnerId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<decimal>("PricePerHour")
                         .HasColumnType("decimal(18,2)");
 
@@ -152,6 +148,10 @@ namespace Arenio.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("StadiumOwnerProfileId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("SurfaceType")
                         .IsRequired()
@@ -163,9 +163,31 @@ namespace Arenio.Persistence.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("OwnerId");
+                    b.HasIndex("StadiumOwnerProfileId");
 
                     b.ToTable("Stadiums");
+                });
+
+            modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("StadiumOwnerProfile");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.TimeSlot", b =>
@@ -221,12 +243,13 @@ namespace Arenio.Persistence.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime?>("ExpiryDate")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("LastLoginDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
@@ -252,7 +275,11 @@ namespace Arenio.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("RefreshToken")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("RefreshTokenExpiryDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -442,13 +469,24 @@ namespace Arenio.Persistence.Migrations
 
             modelBuilder.Entity("Arenio.Domain.Entities.Stadium", b =>
                 {
-                    b.HasOne("Arenio.Domain.Entities.User", "Owner")
+                    b.HasOne("Arenio.Domain.Entities.StadiumOwnerProfile", "StadiumOwnerProfile")
                         .WithMany("OwnedStadiums")
-                        .HasForeignKey("OwnerId")
+                        .HasForeignKey("StadiumOwnerProfileId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Owner");
+                    b.Navigation("StadiumOwnerProfile");
+                });
+
+            modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
+                {
+                    b.HasOne("Arenio.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.TimeSlot", b =>
@@ -526,11 +564,14 @@ namespace Arenio.Persistence.Migrations
                     b.Navigation("TimeSlots");
                 });
 
+            modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
+                {
+                    b.Navigation("OwnedStadiums");
+                });
+
             modelBuilder.Entity("Arenio.Domain.Entities.User", b =>
                 {
                     b.Navigation("Bookings");
-
-                    b.Navigation("OwnedStadiums");
                 });
 #pragma warning restore 612, 618
         }
