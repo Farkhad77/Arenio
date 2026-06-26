@@ -16,11 +16,14 @@ namespace Arenio.Persistence.Services
 {
     public class RoleService : IRoleService
     {
-        private RoleManager<IdentityRole> _roleManager { get; }
+        private readonly UserManager<Arenio.Domain.Entities.User> _userManager;
 
-        public RoleService(RoleManager<IdentityRole> roleManager)
+        private RoleManager<IdentityRole> _roleManager { get; }
+      
+        public RoleService(RoleManager<IdentityRole> roleManager, UserManager<Arenio.Domain.Entities.User> userManager)
         {
             _roleManager = roleManager;
+            _userManager = userManager;
         }
 
         public async Task<BaseResponse<string?>> CreateRole(RoleCreateDto dto)
@@ -136,13 +139,40 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<string>("Permissions added successfully", HttpStatusCode.OK);
         }
 
-        public List<string> GetPermissionsByRoles(List<string> roles)
-        {
-            return PermissionHelper.GetAllPermissions()
-                .Where(kvp => roles.Contains(kvp.Key))
-                .SelectMany(kvp => kvp.Value)
-                .Distinct()
-                .ToList();
-        }
+      
+            public async Task<List<string>> GetPermissionsByRoleAsync(string userId)
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+
+                if (user == null)
+                    return new List<string>();
+
+                var roles = await _userManager.GetRolesAsync(user);
+
+                var permissions = new HashSet<string>();
+
+                foreach (var roleName in roles)
+                {
+                    var role = await _roleManager.FindByNameAsync(roleName);
+
+                    if (role == null)
+                        continue;
+
+                    var claims = await _roleManager.GetClaimsAsync(role);
+
+                    foreach (var claim in claims)
+                    {
+                        if (claim.Type == "Permission")
+                        {
+                            permissions.Add(claim.Value);
+                        }
+                    }
+                }
+
+                return permissions.ToList();
+            }
+
+      
     }
-}
+    }
+
