@@ -28,18 +28,20 @@ namespace Arenio.Application.Settings
             Success = isSuccess;
             StatusCode = statusCode;
         }
-        public BaseResponse(string message, T? data, HttpStatusCode statusCode)
+
+        public BaseResponse(T data, string message, HttpStatusCode statusCode)
         {
-            Success = true;
+            Data = data;
             Message = message;
-            Data = data;
-            StatusCode = statusCode;
-        }
-        public BaseResponse(T data, string v, HttpStatusCode statusCode)
-        {
-            Data = data;
             StatusCode = statusCode;
             Success = true;
+        }
+        public BaseResponse(T data, string message, HttpStatusCode statusCode, bool success = true)
+        {
+            Data = data;
+            Message = message;
+            StatusCode = statusCode;
+            Success = success;
         }
     }
 }

@@ -22,7 +22,7 @@ namespace Arenio.Persistence.Contexts
 
         }
        public DbSet<Stadium> Stadiums { get; set; }
-       public DbSet<TimeSlot> TimeSlots { get; set; }
+    
        public DbSet<Booking> Bookings
         {
             get; set;

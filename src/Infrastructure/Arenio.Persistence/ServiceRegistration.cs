@@ -16,7 +16,7 @@ namespace Arenio.Persistence
         public static void RegisterService(this IServiceCollection services)
         {
             #region Repositories
-            services.AddScoped<ITimeSlotRepository, TimeSlotRepository>();
+           
            services.AddScoped<IStadiumRepository, StadiumRepository>();
            services.AddScoped<IBookingRepository, BookingRepository>();
 
@@ -26,6 +26,11 @@ namespace Arenio.Persistence
             services.AddScoped<IRoleService,  RoleService>();
             services.AddScoped<IEmailService, EmailService>();
             services.AddScoped<IOtpService, OtpService>();
+            services.AddScoped<IBookingService, BookingService>();
+            services.AddScoped<IAvailabilityService, AvailabilityService>();
+            services.AddScoped<IPricingService, PricingService>();
+            services.AddScoped<IRedisLockService, RedisLockService>();
+
             #endregion
         }
     }
