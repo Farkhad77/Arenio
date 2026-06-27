@@ -164,20 +164,20 @@ namespace Arenio.Persistence.Services
             var existedEmail = await _userManager.FindByEmailAsync(dto.Email);
             if (existedEmail is null)
             {
-                return new("Email or password is wrong.", null, HttpStatusCode.NotFound);
+                return new("Email or password is wrong.",  HttpStatusCode.NotFound);
             }
 
 
             if (!existedEmail.EmailConfirmed)
             {
-                return new("Please confirm your email before logging in.", null, HttpStatusCode.BadRequest);
+                return new("Please confirm your email before logging in.", HttpStatusCode.BadRequest);
             }
 
 
             var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
             if (!passwordValid)
             {
-                return new("Email or password is wrong.", null, HttpStatusCode.BadRequest);
+                return new("Email or password is wrong.",  HttpStatusCode.BadRequest);
             }
 
 
@@ -185,7 +185,11 @@ namespace Arenio.Persistence.Services
             await _userManager.UpdateAsync(existedEmail);
 
             var token = await GenerateTokensAsync(existedEmail);
-            return new("Token generated", token, HttpStatusCode.OK);
+            return new BaseResponse<TokenResponse>(
+     token,
+     "Token generated successfully",
+     HttpStatusCode.OK
+ );
         }
 
         private async Task<TokenResponse> GenerateTokensAsync(User user)
@@ -297,21 +301,26 @@ namespace Arenio.Persistence.Services
         {
             var principal = GetPrincipalFromExpiredToken(request.AccessToken);
             if (principal == null)
-                return new("Invalid access token", null, HttpStatusCode.Unauthorized);
+                return new("Invalid access token",  HttpStatusCode.Unauthorized);
 
             var userId = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             var user = await _userManager.FindByIdAsync(userId!);
 
             if (user == null)
-                return new("User not found", null, HttpStatusCode.NotFound);
+                return new("User not found",  HttpStatusCode.NotFound);
 
 
             if (user.RefreshToken is null || user.RefreshToken != request.RefreshToken || user.RefreshTokenExpiryDate < DateTime.UtcNow)
-                return new("Invalid refresh token", null, HttpStatusCode.BadRequest);
+                return new("Invalid refresh token",  HttpStatusCode.BadRequest);
 
 
             var newAccessToken = await GenerateTokensAsync(user);
-            return new("Token refreshed", newAccessToken, HttpStatusCode.OK);
+
+            return new BaseResponse<TokenResponse>(
+                newAccessToken,
+                "Token refreshed",
+                HttpStatusCode.OK
+            );
         }
 
 

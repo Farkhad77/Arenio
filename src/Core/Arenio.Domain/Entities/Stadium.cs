@@ -23,13 +23,17 @@ namespace Arenio.Domain.Entities
         public string Size { get; set; } // 5x5, 7x7, 11x11
         public string SurfaceType { get; set; }
 
-        // FK → OWNER PROFILE
+        // CONFIG (çox vacib əlavə)
+        public TimeSpan OpenTime { get; set; }
+        public TimeSpan CloseTime { get; set; }
+
+        public int MinBookingMinutes { get; set; } 
+        public int MaxBookingMinutes { get; set; } 
+
         public string StadiumOwnerProfileId { get; set; }
         public StadiumOwnerProfile StadiumOwnerProfile { get; set; }
 
-        // Navigation
         public ICollection<Booking> Bookings { get; set; }
-        public ICollection<TimeSlot> TimeSlots { get; set; }
     }
 }
 

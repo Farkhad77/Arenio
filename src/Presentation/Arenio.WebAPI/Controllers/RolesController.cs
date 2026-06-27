@@ -59,7 +59,7 @@ namespace Arenio.WebAPI.Controllers
             return Ok(roles);
         }
         [HttpPut("add-permissions")]
-        [Authorize/*(Roles = "Admin")*/]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> AddPermissions([FromBody] RoleUpdateDto dto)
         {
             var response = await _roleService.RoleUpdateAsync(dto);

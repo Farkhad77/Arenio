@@ -31,17 +31,14 @@ namespace Arenio.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<DateTime>("Date")
+                    b.Property<DateTime>("EndDateTime")
                         .HasColumnType("datetime2");
-
-                    b.Property<TimeSpan>("EndTime")
-                        .HasColumnType("time");
 
                     b.Property<Guid>("StadiumId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time");
+                    b.Property<DateTime>("StartDateTime")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("Status")
                         .HasMaxLength(30)
@@ -122,6 +119,9 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<TimeSpan>("CloseTime")
+                        .HasColumnType("time");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -136,10 +136,19 @@ namespace Arenio.Persistence.Migrations
                     b.Property<double>("Longitude")
                         .HasColumnType("float");
 
+                    b.Property<int>("MaxBookingMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinBookingMinutes")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<TimeSpan>("OpenTime")
+                        .HasColumnType("time");
 
                     b.Property<decimal>("PricePerHour")
                         .HasColumnType("decimal(18,2)");
@@ -188,40 +197,6 @@ namespace Arenio.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("StadiumOwnerProfile");
-                });
-
-            modelBuilder.Entity("Arenio.Domain.Entities.TimeSlot", b =>
-                {
-                    b.Property<Guid>("id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("Date")
-                        .HasColumnType("datetime2");
-
-                    b.Property<TimeSpan>("EndTime")
-                        .HasColumnType("time");
-
-                    b.Property<bool>("IsAvailable")
-                        .HasColumnType("bit");
-
-                    b.Property<Guid>("StadiumId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<TimeSpan>("StartTime")
-                        .HasColumnType("time");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("id");
-
-                    b.HasIndex("StadiumId");
-
-                    b.ToTable("TimeSlots");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.User", b =>
@@ -489,17 +464,6 @@ namespace Arenio.Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Arenio.Domain.Entities.TimeSlot", b =>
-                {
-                    b.HasOne("Arenio.Domain.Entities.Stadium", "Stadium")
-                        .WithMany("TimeSlots")
-                        .HasForeignKey("StadiumId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Stadium");
-                });
-
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -560,8 +524,6 @@ namespace Arenio.Persistence.Migrations
             modelBuilder.Entity("Arenio.Domain.Entities.Stadium", b =>
                 {
                     b.Navigation("Bookings");
-
-                    b.Navigation("TimeSlots");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
