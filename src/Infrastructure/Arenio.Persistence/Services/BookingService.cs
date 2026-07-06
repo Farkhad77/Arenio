@@ -20,21 +20,31 @@ namespace Arenio.Persistence.Services
         private readonly IRedisLockService _lockService;
         private readonly IAvailabilityService _availability;
         private readonly IPricingService _pricing;
+        private readonly ICurrentUserService _currentUser;
 
         public BookingService(
             ArenioDbContext context,
             IRedisLockService lockService,
             IAvailabilityService availability,
-            IPricingService pricing)
+            IPricingService pricing,
+            ICurrentUserService currentUser)
         {
             _context = context;
             _lockService = lockService;
             _availability = availability;
             _pricing = pricing;
+            _currentUser = currentUser;
         }
 
         public async Task<BaseResponse<string?>> CreateBookingAsync(BookingCreateDto dto)
         {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
             var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
 
             var lockKey = $"lock:stadium:{dto.StadiumId}:{dto.StartDateTime:yyyyMMddHHmm}";
@@ -71,7 +81,7 @@ namespace Arenio.Persistence.Services
                 var booking = new Booking
                 {
                     StadiumId = dto.StadiumId,
-                    UserId = dto.UserId,
+                    UserId = userId,
                     StartDateTime = dto.StartDateTime,
                     EndDateTime = end,
                     TotalPrice = price,
@@ -98,15 +108,34 @@ namespace Arenio.Persistence.Services
 
         public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<bool>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
+            var booking = await _context.Bookings
+                .FirstOrDefaultAsync(x => x.Id == id);
 
             if (booking == null)
-                return new BaseResponse<bool>("Not found", HttpStatusCode.NotFound);
+                return new BaseResponse<bool>(
+                    "Booking not found",
+                    HttpStatusCode.NotFound);
+
+            if (booking.UserId != userId)
+                return new BaseResponse<bool>(
+                    "You cannot cancel this booking",
+                    HttpStatusCode.Forbidden);
 
             booking.Status = BookingStatus.Cancelled;
+
             await _context.SaveChangesAsync();
 
-            return new BaseResponse<bool>("Cancelled", true, HttpStatusCode.OK);
+            return new BaseResponse<bool>(
+                "Cancelled",
+                true,
+                HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<bool>> ConfirmBookingAsync(Guid id)
@@ -165,6 +194,34 @@ namespace Arenio.Persistence.Services
                 "Success",
                 HttpStatusCode.OK
             );
+        }
+        public async Task<BaseResponse<List<BookingGetMyDto>>> GetMyBookingsAsync()
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<List<BookingGetMyDto>>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
+            var data = await _context.Bookings
+                .Where(x => x.UserId == userId)
+                .Select(x => new BookingGetMyDto
+                {
+                    Id = x.Id,
+                    StadiumId = x.StadiumId,
+                    StadiumName = x.Stadium.Name,
+                    StartDateTime = x.StartDateTime,
+                    EndDateTime = x.EndDateTime,
+                    TotalPrice = x.TotalPrice,
+                    Status = x.Status
+                })
+                .ToListAsync();
+
+            return new BaseResponse<List<BookingGetMyDto>>(
+                data,
+                "Success",
+                HttpStatusCode.OK);
         }
     }
 }

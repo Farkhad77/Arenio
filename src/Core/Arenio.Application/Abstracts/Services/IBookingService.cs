@@ -18,5 +18,6 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<List<BookingDto>>> GetUserBookingsAsync(string userId);
 
         Task<BaseResponse<BookingDto?>> GetByIdAsync(Guid id);
+        Task<BaseResponse<List<BookingGetMyDto>>> GetMyBookingsAsync();
     }
 }
