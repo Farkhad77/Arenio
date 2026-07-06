@@ -8,7 +8,7 @@ namespace Arenio.Application.DTOs.BookingDtos
 {
     public class BookingCreateDto
     {
-        public string UserId { get; set; }
+      
 
         public Guid StadiumId { get; set; }
 

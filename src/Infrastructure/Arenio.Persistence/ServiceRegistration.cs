@@ -30,6 +30,8 @@ namespace Arenio.Persistence
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IPricingService, PricingService>();
             services.AddScoped<IRedisLockService, RedisLockService>();
+            services.AddScoped<ICurrentUserService, CurrentUserService>();
+            services.AddScoped<IStadiumService, StadiumService>();
 
             #endregion
         }
