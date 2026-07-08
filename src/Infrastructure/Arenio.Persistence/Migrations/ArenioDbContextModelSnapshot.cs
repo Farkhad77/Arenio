@@ -24,7 +24,7 @@ namespace Arenio.Persistence.Migrations
 
             modelBuilder.Entity("Arenio.Domain.Entities.Booking", b =>
                 {
-                    b.Property<Guid>("id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
@@ -54,7 +54,7 @@ namespace Arenio.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.HasKey("id");
+                    b.HasKey("Id");
 
                     b.HasIndex("StadiumId");
 
@@ -65,7 +65,7 @@ namespace Arenio.Persistence.Migrations
 
             modelBuilder.Entity("Arenio.Domain.Entities.Payment", b =>
                 {
-                    b.Property<Guid>("id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
@@ -95,7 +95,7 @@ namespace Arenio.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.HasKey("id");
+                    b.HasKey("Id");
 
                     b.HasIndex("BookingId")
                         .IsUnique();
@@ -105,7 +105,7 @@ namespace Arenio.Persistence.Migrations
 
             modelBuilder.Entity("Arenio.Domain.Entities.Stadium", b =>
                 {
-                    b.Property<Guid>("id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
@@ -129,6 +129,9 @@ namespace Arenio.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<double>("Latitude")
                         .HasColumnType("float");
@@ -170,7 +173,10 @@ namespace Arenio.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.HasKey("id");
+                    b.Property<int>("VerificationStatus")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("StadiumOwnerProfileId");
 
@@ -196,7 +202,7 @@ namespace Arenio.Persistence.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("StadiumOwnerProfile");
+                    b.ToTable("StadiumOwnerProfiles");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.User", b =>

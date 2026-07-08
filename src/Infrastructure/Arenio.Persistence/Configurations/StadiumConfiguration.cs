@@ -8,7 +8,7 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
 {
     public void Configure(EntityTypeBuilder<Stadium> builder)
     {
-        builder.HasKey(x => x.id);
+        builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Name).IsRequired().HasMaxLength(100);
         builder.Property(x => x.Description).HasMaxLength(1000);
