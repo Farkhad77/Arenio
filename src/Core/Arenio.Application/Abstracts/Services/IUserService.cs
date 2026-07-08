@@ -13,7 +13,7 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto);
         Task<BaseResponse<TokenResponse>> Login(UserLoginDto dto);
         Task<BaseResponse<TokenResponse>> RefreshTokenAsync(RefreshTokenRequest request);
-        Task<BaseResponse<PagedResponse<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
+        Task<BaseResponse<PagedResult<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
         Task<BaseResponse<UserDto>> GetByIdAsync(string id);
         Task<BaseResponse<string>> DeleteAsync(string id);
     }

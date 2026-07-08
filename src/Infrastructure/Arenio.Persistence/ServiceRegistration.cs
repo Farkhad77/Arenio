@@ -32,6 +32,7 @@ namespace Arenio.Persistence
             services.AddScoped<IRedisLockService, RedisLockService>();
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             services.AddScoped<IStadiumService, StadiumService>();
+            services.AddScoped<IRedisCacheService, RedisCacheService>();
 
             #endregion
         }

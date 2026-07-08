@@ -13,5 +13,11 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto);
         Task<BaseResponse<string?>> UpdateStadiumAsync(StadiumUpdateDto dto);
         Task<BaseResponse<string?>> DeleteStadium(StadiumDeleteDto dto);
+        Task<PagedResult<ViewStadiumDto>> ViewAsync(
+    PaginationRequest request,
+    CancellationToken cancellationToken);
+        Task<BaseResponse<string?>> ActivateStadiumAsync(StadiumActivateDto dto);
+        Task<BaseResponse<string?>> DeActivateStadiumAsync(StadiumDeactivateDto dto);
+        Task<BaseResponse<string?>> VerifyStadiumAsync(StadiumVerifyDto dto);
     }
 }
