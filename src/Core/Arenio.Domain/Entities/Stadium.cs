@@ -34,7 +34,15 @@ namespace Arenio.Domain.Entities
 
 
         public StadiumVerificationStatus VerificationStatus { get; set; }
+        
 
+        public string? RejectReason { get; set; }
+
+        public DateTime? ReviewedAt { get; set; }
+
+        public string? ReviewedById { get; set; }
+
+        public User? ReviewedBy { get; set; }
         public string StadiumOwnerProfileId { get; set; }
         public StadiumOwnerProfile StadiumOwnerProfile { get; set; }
 

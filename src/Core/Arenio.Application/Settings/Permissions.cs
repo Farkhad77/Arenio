@@ -111,6 +111,7 @@ namespace Arenio.Application.Settings
             public const string Delete = "Booking.Delete";
             public const string GetAll = "Booking.GetAll";
             public const string GetById = "Booking.GetById";
+            public const string GetUserBookings = "Booking.GetUserBookings";
             public const string View = "Booking.View";
             public const string ViewOwn = "Booking.ViewOwn";
             public const string ViewAll = "Booking.ViewAll";
@@ -120,7 +121,7 @@ namespace Arenio.Application.Settings
             public const string Reject = "Booking.Reject";
             public static List<string> All = new()
             {
-                Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll
+                Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll,GetUserBookings
             };
         }
     }
