@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Arenio.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -28,8 +29,20 @@ namespace Arenio.Domain.Entities
         public TimeSpan CloseTime { get; set; }
 
         public int MinBookingMinutes { get; set; } 
-        public int MaxBookingMinutes { get; set; } 
+        public int MaxBookingMinutes { get; set; }
+        public bool IsActive { get; set; }
 
+
+        public StadiumVerificationStatus VerificationStatus { get; set; }
+        
+
+        public string? RejectReason { get; set; }
+
+        public DateTime? ReviewedAt { get; set; }
+
+        public string? ReviewedById { get; set; }
+
+        public User? ReviewedBy { get; set; }
         public string StadiumOwnerProfileId { get; set; }
         public StadiumOwnerProfile StadiumOwnerProfile { get; set; }
 

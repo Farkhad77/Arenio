@@ -47,22 +47,23 @@ namespace Arenio.Application.Settings
             public const string Activate = "Stadium.Activate";
             public const string DeActivate = "Stadium.DeActivate";
             public const string Verify = "Stadium.Verify";
-            public const string UnVerify = "Stadium.UnVerify";
+          
             public const string ManageImages = "Stadium.ManageImages";
             public const string ManagePrices = "Stadium.ManagePrices";
             public const string ManageSchedule = "Stadium.ManageSchedule";
             public const string Create = "Stadium.Create";
             public const string Update = "Stadium.Update";
             public const string Delete = "Stadium.Delete";
-            public const string GetAll = "Stadium.GetAll";
+            
             public const string GetById = "Stadium.GetById";
             public const string GetByUserId = "Stadium.GetByUserId";
+            public const string GetMyStadiums = "Stadium.GetMyStadiums";
             public static List<string> All = new()
             {
                 Create,
                 Update,
                 Delete,
-                GetAll,
+                
                 GetById,
                 GetByUserId,
                 View,
@@ -71,7 +72,7 @@ namespace Arenio.Application.Settings
                 Activate,
                 DeActivate,
                 Verify,
-                UnVerify, ManageImages,ManagePrices,ManageSchedule
+                 ManageImages,ManagePrices,ManageSchedule,GetMyStadiums
 
             };
 
@@ -110,6 +111,7 @@ namespace Arenio.Application.Settings
             public const string Delete = "Booking.Delete";
             public const string GetAll = "Booking.GetAll";
             public const string GetById = "Booking.GetById";
+            public const string GetUserBookings = "Booking.GetUserBookings";
             public const string View = "Booking.View";
             public const string ViewOwn = "Booking.ViewOwn";
             public const string ViewAll = "Booking.ViewAll";
@@ -119,7 +121,7 @@ namespace Arenio.Application.Settings
             public const string Reject = "Booking.Reject";
             public static List<string> All = new()
             {
-                Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll
+                Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll,GetUserBookings
             };
         }
     }

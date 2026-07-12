@@ -1,7 +1,10 @@
-﻿using Arenio.Application.Abstracts.Services;
+﻿using Arenio.Application.Abstracts.Extensions;
+using Arenio.Application.Abstracts.Repositories;
+using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
+using Arenio.Domain.Enums;
 using Arenio.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -17,19 +20,26 @@ namespace Arenio.Persistence.Services
     {
         private readonly ICurrentUserService _currentUser;
         private readonly ArenioDbContext _context;
+        private readonly IStadiumRepository _stadiumRepository;
+        private readonly IRedisCacheService _redisCacheService;
         public StadiumService(
             ArenioDbContext context,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser, IStadiumRepository stadiumRepository,
+        IRedisCacheService redisCacheService)
         {
             _context = context;
             _currentUser = currentUser;
+            _stadiumRepository = stadiumRepository;
+            _redisCacheService = redisCacheService;
         }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
         {
             var userId = _currentUser.UserId;
 
             if (string.IsNullOrEmpty(userId))
-                return new BaseResponse<string?>("Unauthorized", HttpStatusCode.Unauthorized);
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
 
             var ownerProfile = await _context.StadiumOwnerProfiles
                 .FirstOrDefaultAsync(x => x.UserId == userId);
@@ -54,7 +64,11 @@ namespace Arenio.Persistence.Services
                 CloseTime = dto.CloseTime,
                 MinBookingMinutes = dto.MinBookingMinutes,
                 MaxBookingMinutes = dto.MaxBookingMinutes,
-                StadiumOwnerProfileId = ownerProfile.Id
+
+                StadiumOwnerProfileId = ownerProfile.Id,
+
+                IsActive = false,
+                VerificationStatus = StadiumVerificationStatus.Pending
             };
 
             _context.Stadiums.Add(stadium);
@@ -63,7 +77,7 @@ namespace Arenio.Persistence.Services
 
             return new BaseResponse<string?>(
                 stadium.Id.ToString(),
-                "Stadium created successfully",
+                "Stadium submitted for verification.",
                 HttpStatusCode.Created);
         }
 
@@ -143,6 +157,170 @@ namespace Arenio.Persistence.Services
                 "Stadium updated successfully",
                 true,
                 HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string?>> ActivateStadiumAsync(StadiumActivateDto dto)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
+            var stadium = await _context.Stadiums
+                .Include(x => x.StadiumOwnerProfile)
+                .FirstOrDefaultAsync(x => x.Id == dto.StadiumId);
+
+            if (stadium == null)
+                return new BaseResponse<string?>(
+                    "Stadium not found.",
+                    HttpStatusCode.NotFound);
+
+            if (stadium.StadiumOwnerProfile.UserId != userId)
+                return new BaseResponse<string?>(
+                    "You do not own this stadium.",
+                    HttpStatusCode.Forbidden);
+
+            if (stadium.VerificationStatus != StadiumVerificationStatus.Verified)
+                return new BaseResponse<string?>(
+                    "Stadium has not been verified yet.",
+                    HttpStatusCode.BadRequest);
+
+            if (stadium.IsActive)
+                return new BaseResponse<string?>(
+                    "Stadium is already active.",
+                    HttpStatusCode.BadRequest);
+
+            stadium.IsActive = true;
+
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string?>(
+                "Stadium activated successfully.",
+                true,
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string?>> DeActivateStadiumAsync(StadiumDeactivateDto dto)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
+            var stadium = await _context.Stadiums
+                .Include(x => x.StadiumOwnerProfile)
+                .FirstOrDefaultAsync(x => x.Id == dto.StadiumId);
+
+            if (stadium == null)
+                return new BaseResponse<string?>(
+                    "Stadium not found.",
+                    HttpStatusCode.NotFound);
+
+            if (stadium.StadiumOwnerProfile.UserId != userId)
+                return new BaseResponse<string?>(
+                    "You do not own this stadium.",
+                    HttpStatusCode.Forbidden);
+
+            if (!stadium.IsActive)
+                return new BaseResponse<string?>(
+                    "Stadium is already inactive.",
+                    HttpStatusCode.BadRequest);
+
+            stadium.IsActive = false;
+
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string?>(
+                "Stadium deactivated successfully.",
+                true,
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string?>> VerifyStadiumAsync(StadiumVerifyDto dto)
+        {
+            var stadium = await _context.Stadiums
+                .FirstOrDefaultAsync(x => x.Id == dto.StadiumId);
+
+            if (stadium == null)
+            {
+                return new BaseResponse<string?>(
+                    "Stadium not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            if (stadium.VerificationStatus != StadiumVerificationStatus.Pending)
+            {
+                return new BaseResponse<string?>(
+                    "This stadium has already been reviewed.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (dto.VerificationStatus == StadiumVerificationStatus.Pending)
+            {
+                return new BaseResponse<string?>(
+                    "Invalid verification status.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            stadium.VerificationStatus = dto.VerificationStatus;
+
+            if (dto.VerificationStatus == StadiumVerificationStatus.Rejected)
+            {
+                stadium.IsActive = false;
+            }
+
+            await _context.SaveChangesAsync();
+
+            var message = dto.VerificationStatus == StadiumVerificationStatus.Verified
+                ? "Stadium verified successfully."
+                : "Stadium rejected successfully.";
+
+            return new BaseResponse<string?>(
+                message,
+                true,
+                HttpStatusCode.OK);
+        }
+        public async Task<PagedResult<ViewStadiumDto>> ViewAsync(
+    PaginationRequest request,
+    CancellationToken cancellationToken)
+        {
+            var cacheKey = $"stadiums:view:{request.PageNumber}:{request.PageSize}";
+
+            var cached = await _redisCacheService
+                .GetAsync<PagedResult<ViewStadiumDto>>(cacheKey);
+
+            if (cached is not null)
+                return cached;
+
+            var query = _stadiumRepository
+                .GetAll()
+                .AsNoTracking()
+               .Where(x =>
+               x.IsActive &&
+               x.VerificationStatus == StadiumVerificationStatus.Verified);
+
+            var result = await query
+                .OrderBy(x => x.Name)
+                .Select(x => new ViewStadiumDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                   
+                    City = x.City,
+                    Address = x.Address,
+                    PricePerHour = x.PricePerHour,
+                    Size = x.Size,
+                  
+                })
+                .ToPagedResultAsync(request, cancellationToken);
+
+            await _redisCacheService.SetAsync(
+                cacheKey,
+                result,
+                TimeSpan.FromMinutes(10));
+
+            return result;
         }
     }
 }

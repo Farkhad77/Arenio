@@ -55,7 +55,7 @@ namespace Arenio.Persistence.Services
             _db = _redisConnection.GetDatabase();
 
         }
-        public async Task<BaseResponse<PagedResponse<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
+        public async Task<BaseResponse<PagedResult<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
             var query = _userManager.Users;
 
@@ -77,11 +77,11 @@ namespace Arenio.Persistence.Services
                 .ToListAsync();
 
             if (!users.Any())
-                return new BaseResponse<PagedResponse<UserDto>>("No users found", HttpStatusCode.NotFound);
+                return new BaseResponse<PagedResult<UserDto>>("No users found", HttpStatusCode.NotFound);
 
-            var pagedResponse = new PagedResponse<UserDto>(users, totalRecords, pageNumber, pageSize);
+            var pagedResponse = new PagedResult<UserDto>(users, totalRecords, pageNumber, pageSize);
 
-            return new BaseResponse<PagedResponse<UserDto>>(pagedResponse, "Users retrieved successfully", HttpStatusCode.OK);
+            return new BaseResponse<PagedResult<UserDto>>(pagedResponse, "Users retrieved successfully", HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<UserDto>> GetByIdAsync(string id)
