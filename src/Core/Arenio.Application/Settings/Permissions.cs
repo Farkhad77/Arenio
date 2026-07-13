@@ -79,31 +79,7 @@ namespace Arenio.Application.Settings
 
 
         }
-        public static class TimeSlot
-        {
-            public const string Create = "TimeSlot.Create";
-            public const string Update = "TimeSlot.Update";
-            public const string Delete = "TimeSlot.Delete";
-            public const string GetAll = "TimeSlot.GetAll";
-            public const string GetById = "TimeSlot.GetById";
-            public const string View = "TimeSlot.View";
-            public const string ViewDetails = "TimeSlot.ViewDetails";
-            public const string Activate = "TimeSlot.Activate";
-            public const string DeActivate = "TimeSlot.DeActivate";
-            public const string GenerateDaily = "TimeSlot.GenerateDaily";
-            public const string GenerateWeekly = "TimeSlot.GenerateWeekly";
-            public const string GenerateMonthly = "TimeSlot.GenerateMonthly";
-            public const string ViewAvailability = "TimeSlot.ViewAvailability";
-
-
-            public static List<string> All = new() {
-            Create,Update,Delete,GetAll,GetById,View,ViewDetails,
-                Activate,DeActivate,GenerateDaily,GenerateWeekly,GenerateMonthly,ViewAvailability
-
-
-
-            };
-        }
+       
         public static class Booking
         {
             public const string Create = "Booking.Create";

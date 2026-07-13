@@ -282,8 +282,8 @@ namespace Arenio.Persistence.Services
                 HttpStatusCode.OK);
         }
         public async Task<PagedResult<ViewStadiumDto>> ViewAsync(
-    PaginationRequest request,
-    CancellationToken cancellationToken)
+        PaginationRequest request,
+        CancellationToken cancellationToken)
         {
             var cacheKey = $"stadiums:view:{request.PageNumber}:{request.PageSize}";
 
@@ -322,5 +322,120 @@ namespace Arenio.Persistence.Services
 
             return result;
         }
+        public async Task<BaseResponse<StadiumViewDetailDto?>> GetById(Guid stadiumId)
+        {
+            var stadium = await _context.Stadiums
+                .FirstOrDefaultAsync(x => x.Id == stadiumId);
+
+            if (stadium == null)
+            {
+                return new BaseResponse<StadiumViewDetailDto?>(
+                    "Stadium not found",
+                    HttpStatusCode.NotFound);
+            }
+
+            var dto = new StadiumViewDetailDto
+            {
+                Name = stadium.Name,
+                Description = stadium.Description,
+                City = stadium.City,
+                Address = stadium.Address,
+                Latitude = stadium.Latitude,
+                Longitude = stadium.Longitude,
+                PricePerHour = stadium.PricePerHour,
+                Size = stadium.Size,
+                SurfaceType = stadium.SurfaceType,
+                OpenTime = stadium.OpenTime,
+                CloseTime = stadium.CloseTime,
+                MinBookingMinutes = stadium.MinBookingMinutes,
+                MaxBookingMinutes = stadium.MaxBookingMinutes
+            };
+
+            return new BaseResponse<StadiumViewDetailDto?>(
+                dto, "Stadium details retrieved successfully.", 
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<StadiumViewDetailDto>>> GetByUserId(string userId)
+        {
+            var ownerProfile = await _context.StadiumOwnerProfiles
+                .FirstOrDefaultAsync(x => x.UserId == userId);
+
+            if (ownerProfile == null)
+            {
+                return new BaseResponse<List<StadiumViewDetailDto>>(
+                    "Owner profile not found",
+                    HttpStatusCode.NotFound);
+            }
+
+            var stadiums = await _context.Stadiums
+                .Where(x => x.StadiumOwnerProfileId == ownerProfile.Id)
+                .Select(x => new StadiumViewDetailDto
+                {
+                    Name = x.Name,
+                    Description = x.Description,
+                    City = x.City,
+                    Address = x.Address,
+                    Latitude = x.Latitude,
+                    Longitude = x.Longitude,
+                    PricePerHour = x.PricePerHour,
+                    Size = x.Size,
+                    SurfaceType = x.SurfaceType,
+                    OpenTime = x.OpenTime,
+                    CloseTime = x.CloseTime,
+                    MinBookingMinutes = x.MinBookingMinutes,
+                    MaxBookingMinutes = x.MaxBookingMinutes
+                })
+                .ToListAsync();
+
+            return new BaseResponse<List<StadiumViewDetailDto>>(
+                stadiums, "Stadiums retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<StadiumViewDetailDto>>> GetMyStadiums()
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return new BaseResponse<List<StadiumViewDetailDto>>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            var ownerProfile = await _context.StadiumOwnerProfiles
+                .FirstOrDefaultAsync(x => x.UserId == userId);
+
+            if (ownerProfile == null)
+            {
+                return new BaseResponse<List<StadiumViewDetailDto>>(
+                    "Owner profile not found",
+                    HttpStatusCode.NotFound);
+            }
+
+            var stadiums = await _context.Stadiums
+                .Where(x => x.StadiumOwnerProfileId == ownerProfile.Id)
+                .Select(x => new StadiumViewDetailDto
+                {
+                    Name = x.Name,
+                    Description = x.Description,
+                    City = x.City,
+                    Address = x.Address,
+                    Latitude = x.Latitude,
+                    Longitude = x.Longitude,
+                    PricePerHour = x.PricePerHour,
+                    Size = x.Size,
+                    SurfaceType = x.SurfaceType,
+                    OpenTime = x.OpenTime,
+                    CloseTime = x.CloseTime,
+                    MinBookingMinutes = x.MinBookingMinutes,
+                    MaxBookingMinutes = x.MaxBookingMinutes
+                })
+                .ToListAsync();
+
+            return new BaseResponse<List<StadiumViewDetailDto>>(
+                stadiums, "Owners stadiums retrieved successfully.",
+                HttpStatusCode.OK);
+        }
     }
+   
 }
