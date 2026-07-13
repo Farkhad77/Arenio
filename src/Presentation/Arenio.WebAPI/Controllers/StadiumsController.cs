@@ -1,0 +1,99 @@
+﻿using Arenio.Application.Abstracts.Services;
+using Arenio.Application.DTOs.StadiumDtos;
+using Arenio.Application.Settings;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Arenio.WebAPI.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class StadiumsController : ControllerBase
+    {
+        private readonly IStadiumService _stadiumService;
+
+        public StadiumsController(IStadiumService stadiumService)
+        {
+            _stadiumService = stadiumService;
+        }
+        [Authorize(Policy = Permissions.Stadium.Create)]
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] StadiumCreateDto dto)
+        {
+            var result = await _stadiumService.CreateStadium(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [Authorize(Policy = Permissions.Stadium.Update)]
+        [HttpPut]
+        public async Task<IActionResult> Update([FromBody] StadiumUpdateDto dto)
+        {
+            var result = await _stadiumService.UpdateStadiumAsync(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [Authorize(Policy = Permissions.Stadium.Delete)]
+        [HttpDelete]
+        public async Task<IActionResult> Delete([FromBody] StadiumDeleteDto dto)
+        {
+            var result = await _stadiumService.DeleteStadium(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+        [Authorize(Policy = Permissions.Stadium.Activate)]
+        [HttpPatch("activate")]
+        public async Task<IActionResult> Activate([FromBody] StadiumActivateDto dto)
+        {
+            var result = await _stadiumService.ActivateStadiumAsync(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [Authorize(Policy = Permissions.Stadium.DeActivate)]
+        [HttpPatch("deactivate")]
+        public async Task<IActionResult> Deactivate([FromBody] StadiumDeactivateDto dto)
+        {
+            var result = await _stadiumService.DeActivateStadiumAsync(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [Authorize(Policy = Permissions.Stadium.Verify)]
+        [HttpPatch("verify")]
+        public async Task<IActionResult> Verify([FromBody] StadiumVerifyDto dto)
+        {
+            var result = await _stadiumService.VerifyStadiumAsync(dto);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        
+        [HttpGet]
+        public async Task<IActionResult> View(
+            [FromQuery] PaginationRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await _stadiumService.ViewAsync(request, cancellationToken);
+            return Ok(result);
+        }
+        [HttpGet("{stadiumId:guid}")]
+        public async Task<IActionResult> GetById(Guid stadiumId)
+        {
+            var result = await _stadiumService.GetById(stadiumId);
+            return StatusCode((int)result.StatusCode, result);
+        }
+        [Authorize(Policy = Permissions.Stadium.GetByUserId)]
+        [HttpGet("user/{userId}")]
+        
+        public async Task<IActionResult> GetByUserId(string userId)
+        {
+            var result = await _stadiumService.GetByUserId(userId);
+            return StatusCode((int)result.StatusCode, result);
+        }
+        [Authorize]
+        [HttpGet("my")]
+        public async Task<IActionResult> GetMyStadiums()
+        {
+            var result = await _stadiumService.GetMyStadiums();
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+    }
+}

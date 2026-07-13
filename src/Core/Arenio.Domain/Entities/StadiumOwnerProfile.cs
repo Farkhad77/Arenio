@@ -7,16 +7,16 @@ using System.Threading.Tasks;
 
 namespace Arenio.Domain.Entities
 {
-    public class StadiumOwnerProfile
+    public class StadiumOwnerProfile : BaseEntity
     {
-        public string  Id { get; set; }
+        public string Id { get; set; }
 
         public string UserId { get; set; }
+
         public User User { get; set; }
 
         public ICollection<Stadium> OwnedStadiums { get; set; }
-
-        public ApprovalStatus Status { get; set; }
+            = new List<Stadium>();
 
         public DateTime CreatedAt { get; set; }
     }

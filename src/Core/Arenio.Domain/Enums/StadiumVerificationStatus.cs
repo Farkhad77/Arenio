@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 
 namespace Arenio.Domain.Enums
 {
+   
+
     public enum StadiumVerificationStatus
     {
         Pending = 0,

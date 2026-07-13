@@ -17,5 +17,8 @@ namespace Arenio.Domain.Entities
         public DateTime? RefreshTokenExpiryDate { get; set; }
 
         public ICollection<Booking> Bookings { get; set; }
+        public ICollection<OwnerRequest> OwnerRequests { get; set; }
+    = new List<OwnerRequest>();
+        public StadiumOwnerProfile? StadiumOwnerProfile { get; set; }
     }
 }

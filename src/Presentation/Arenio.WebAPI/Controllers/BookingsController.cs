@@ -43,11 +43,27 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("user/{userId}")]
-        [Authorize(Policy = Permissions.User.GetAll)]
+        [Authorize(Policy = Permissions.Booking.GetUserBookings)]
         public async Task<IActionResult> GetUserBookings(string userId)
         {
             var result = await _bookingService.GetUserBookingsAsync(userId);
             return Ok(result);
         }
+        [Authorize(Policy = Permissions.Booking.GetById)]
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var result = await _bookingService.GetByIdAsync(id);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+        [Authorize]
+        [HttpGet("my-bookings")]
+        public async Task<IActionResult> GetMyBookings()
+        {
+            var result = await _bookingService.GetMyBookingsAsync();
+            return StatusCode((int)result.StatusCode, result);
+        }
+
     }
 }
