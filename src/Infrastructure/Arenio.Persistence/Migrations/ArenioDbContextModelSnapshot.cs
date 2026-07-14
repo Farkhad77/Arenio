@@ -161,7 +161,7 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<TimeSpan>("CloseTime")
+                    b.Property<TimeOnly>("CloseTime")
                         .HasColumnType("time");
 
                     b.Property<DateTime>("CreatedAt")
@@ -192,7 +192,7 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<TimeSpan>("OpenTime")
+                    b.Property<TimeOnly>("OpenTime")
                         .HasColumnType("time");
 
                     b.Property<decimal>("PricePerHour")

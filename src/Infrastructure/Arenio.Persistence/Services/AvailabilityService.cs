@@ -23,12 +23,11 @@ namespace Arenio.Persistence.Services
         public async Task<BaseResponse<bool>> IsAvailableAsync(Guid stadiumId, DateTime start, DateTime end)
         {
             var hasConflict = await _context.Bookings.AnyAsync(x =>
-                x.StadiumId == stadiumId &&
-                x.Status == BookingStatus.Confirmed
-                || x.Status == BookingStatus.Pending &&
-                x.StartDateTime < end &&
-                x.EndDateTime > start
-            );
+     x.StadiumId == stadiumId &&
+     (x.Status == BookingStatus.Confirmed ||
+      x.Status == BookingStatus.Pending) &&
+     x.StartDateTime < end &&
+     x.EndDateTime > start);
 
             return new BaseResponse<bool>(
      !hasConflict,
