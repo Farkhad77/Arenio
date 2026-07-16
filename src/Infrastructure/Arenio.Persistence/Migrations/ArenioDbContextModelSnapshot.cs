@@ -531,7 +531,7 @@ namespace Arenio.Persistence.Migrations
                     b.HasOne("Arenio.Domain.Entities.StadiumOwnerProfile", "StadiumOwnerProfile")
                         .WithMany("OwnedStadiums")
                         .HasForeignKey("StadiumOwnerProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ReviewedBy");
@@ -544,7 +544,7 @@ namespace Arenio.Persistence.Migrations
                     b.HasOne("Arenio.Domain.Entities.User", "User")
                         .WithOne("StadiumOwnerProfile")
                         .HasForeignKey("Arenio.Domain.Entities.StadiumOwnerProfile", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("User");
