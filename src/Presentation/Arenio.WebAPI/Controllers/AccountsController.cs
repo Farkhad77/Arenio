@@ -113,5 +113,50 @@ namespace Arenio.WebAPI.Controllers
 
             return Ok(new BaseResponse<string>("Email confirmed successfully. User created.", HttpStatusCode.OK));
         }
+
+
+
+        [HttpPost("logout")]
+        [Authorize]
+        public async Task<IActionResult> Logout(
+     [FromServices] IDistributedCache cache,
+     [FromServices] UserManager<User> userManager)
+        {
+            var token = Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
+            if (string.IsNullOrEmpty(token))
+                return BadRequest("Token not found");
+
+            // Access Token-i blacklist-ə əlavə et
+            var options = new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) // Access token müddəti qədər
+            };
+            await cache.SetStringAsync($"blacklist_access_{token}", "true", options);
+
+            // User-i tap (id-ni claim-lərdən oxuya bilərik)
+            var userId = User.FindFirst("sub")?.Value ?? User.FindFirst("id")?.Value;
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var user = await userManager.FindByIdAsync(userId);
+                if (user != null && !string.IsNullOrEmpty(user.RefreshToken))
+                {
+                    // Refresh token-i də blacklist-ə at
+                    var refreshOptions = new DistributedCacheEntryOptions
+                    {
+                        AbsoluteExpiration = user.RefreshTokenExpiryDate // refresh token expiry ilə uyğun
+                    };
+
+                    await cache.SetStringAsync($"blacklist_refresh_{user.RefreshToken}", "true", refreshOptions);
+
+                    // DB-də refresh tokeni silmək də yaxşı təcrübədir
+                    user.RefreshToken = null;
+                    user.RefreshTokenExpiryDate = null;
+                    await userManager.UpdateAsync(user);
+                }
+            }
+
+            return Ok(new { message = "Logged out successfully" });
+        }
+
     }
 }
