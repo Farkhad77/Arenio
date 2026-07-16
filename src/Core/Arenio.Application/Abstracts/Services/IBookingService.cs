@@ -21,7 +21,7 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<BookingDto?>> GetByIdAsync(Guid id);
         Task<BaseResponse<List<BookingGetMyDto>>> GetMyBookingsAsync();
         Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId);
-        Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId);
+       // Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId);
         Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId);
         Task<PagedResult<BookingDto>> GetAllBookingsAsync(
      PaginationRequest request,

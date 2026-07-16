@@ -123,7 +123,7 @@ namespace Arenio.Persistence.Services
             }
         }
 
-        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id)
+        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id) //oz bookingi otmena elemek 
         {
             var userId = _currentUser.UserId;
 
@@ -145,6 +145,17 @@ namespace Arenio.Persistence.Services
                     "You cannot cancel this booking",
                     HttpStatusCode.Forbidden);
 
+            if (booking.Status == BookingStatus.Cancelled)
+                return new BaseResponse<bool>(
+                    "Booking is already cancelled",
+                    HttpStatusCode.BadRequest);
+
+            // Oyunun başlamasına 6 saatdən az qalıbsa ləğv etmək olmaz
+            if (booking.StartDateTime <= DateTime.UtcNow.AddHours(6))
+                return new BaseResponse<bool>(
+                    "Bookings cannot be cancelled within 6 hours of the start time.",
+                    HttpStatusCode.BadRequest);
+
             booking.Status = BookingStatus.Cancelled;
 
             await _context.SaveChangesAsync();
@@ -152,13 +163,6 @@ namespace Arenio.Persistence.Services
             await RemoveAvailableSlotsCache(
                 booking.StadiumId,
                 booking.StartDateTime);
-
-            return new BaseResponse<bool>(
-                "Cancelled",
-                true,
-                HttpStatusCode.OK);
-
-            await _context.SaveChangesAsync();
 
             return new BaseResponse<bool>(
                 "Cancelled",
@@ -273,7 +277,7 @@ namespace Arenio.Persistence.Services
                 })
                 .ToPagedResultAsync(request, cancellationToken);
         }
-        public async Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId)
+        public async Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId) //adminin bookingi silmesi
         {
             var booking = await _context.Bookings
                 .FirstOrDefaultAsync(x => x.Id == bookingId);
@@ -298,12 +302,9 @@ namespace Arenio.Persistence.Services
                 "Booking deleted successfully.",
                 HttpStatusCode.OK);
 
-            return new BaseResponse<string?>(
-                null,
-                "Booking deleted successfully.",
-                HttpStatusCode.OK);
+           
         }
-        public async Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId)
+        /*public async Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId)
         {
             var userId = _currentUser.UserId;
 
@@ -334,8 +335,8 @@ namespace Arenio.Persistence.Services
                 null,
                 "Booking deleted successfully.",
                 HttpStatusCode.OK);
-        }
-        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId)
+        }*/ //bu servis artiq cancel bookingde var
+        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId) //owner bookingi otmena edir
         {
             var userId = _currentUser.UserId;
 

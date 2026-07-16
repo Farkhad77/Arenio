@@ -100,5 +100,19 @@ namespace Arenio.Application.Settings
                 Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll,GetUserBookings
             };
         }
+        public static class OwnerRequest
+        {
+            public const string Create = "OwnerRequest.Create";
+            public const string GetMyRequest = "OwnerRequest.GetMyRequest";
+            public const string GetPendingRequests = "OwnerRequest.GetPendingRequests";
+            public const string GetById = "OwnerRequest.GetById";
+            public const string Approve = "OwnerRequest.Approve";
+            public const string Reject = "OwnerRequest.Reject";
+            public static List<string> All = new()
+            {
+                Create,GetMyRequest,GetPendingRequests,GetById,Approve,Reject
+            };
+        }
+     
     }
 }
