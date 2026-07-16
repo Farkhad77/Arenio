@@ -8,104 +8,166 @@ using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace Arenio.Persistence.Services
 {
+    using System.Security.Cryptography;
+    using System.Text.Json;
+    using Arenio.Application.DTOs.EmailDtos;
+    using Microsoft.AspNetCore.Identity;
+    using Microsoft.EntityFrameworkCore;
+    using StackExchange.Redis;
+
     public class OtpService : IOtpService
     {
-        private readonly IConnectionMultiplexer _redis;
-        private readonly IEmailService _emailService;
-        private readonly StackExchange.Redis.IDatabase _db;
-        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IDatabase _db;
         private readonly ArenioDbContext _context;
-        private readonly UserManager<User> _userManager;
-        private readonly IEmailService _email;
+        private readonly IEmailService _emailService;
 
-
-        public OtpService(IConnectionMultiplexer redis,
-            IEmailService emailService,
-            IHttpContextAccessor httpContextAccessor,
+        public OtpService(
+            IConnectionMultiplexer redis,
             ArenioDbContext context,
-            UserManager<User> userManager,
-            IEmailService email)
+            IEmailService emailService)
         {
-            _redis = redis;
             _db = redis.GetDatabase();
-            _emailService = emailService;
-            _httpContextAccessor = httpContextAccessor;
             _context = context;
-            _userManager = userManager;
-            _email = email;
-        }
-        private string GenerateOtpCode()
-        {
-            return new Random().Next(100000, 999999).ToString();
+            _emailService = emailService;
         }
 
+        private static string GenerateOtpCode()
+        {
+            return RandomNumberGenerator
+                .GetInt32(100000, 1000000)
+                .ToString();
+        }
 
         public async Task GenerateOtpByEmailAsync(string email)
         {
             if (string.IsNullOrWhiteSpace(email))
-                throw new ArgumentException("Email not provided.", nameof(email));
+                throw new ArgumentException("Email is required.", nameof(email));
 
             var otp = GenerateOtpCode();
 
+            var otpCache = new EmailOtpCacheDto
+            {
+                Code = otp,
+                Attempts = 0
+            };
 
-            await _db.StringSetAsync($"otp:email:{email}", otp, TimeSpan.FromMinutes(5));
+            await _db.StringSetAsync(
+                $"auth:otp:email:{email}",
+                JsonSerializer.Serialize(otpCache),
+                TimeSpan.FromMinutes(5));
 
-
-            await _email.SendEmailAsync(
+            await _emailService.SendEmailAsync(
                 email,
                 "Your OTP Code",
-                $"Your OTP code is {otp}. It will expire in 5 minutes."
-            );
+                $"Your OTP code is <b>{otp}</b>. It will expire in 5 minutes.");
         }
 
         public async Task<bool> VerifyOtpByEmailAsync(string email, string otp)
         {
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(otp))
+            if (string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(otp))
                 return false;
 
-            var cachedOtp = await _db.StringGetAsync($"otp:email:{email}");
-            if (cachedOtp.IsNullOrEmpty)
+            var key = $"auth:otp:email:{email}";
+
+            var json = await _db.StringGetAsync(key);
+
+            if (json.IsNullOrEmpty)
                 return false;
 
-            if (cachedOtp == otp)
+            var otpCache = JsonSerializer.Deserialize<EmailOtpCacheDto>(json!);
+
+            if (otpCache == null)
+                return false;
+
+            if (otpCache.Code == otp)
             {
-                await _db.KeyDeleteAsync($"otp:email:{email}");
+                await _db.KeyDeleteAsync(key);
                 return true;
             }
+
+            otpCache.Attempts++;
+
+            if (otpCache.Attempts >= 5)
+            {
+                await _db.KeyDeleteAsync(key);
+                return false;
+            }
+
+            await _db.StringSetAsync(
+                key,
+                JsonSerializer.Serialize(otpCache),
+                TimeSpan.FromMinutes(5));
 
             return false;
         }
 
-
         public async Task GenerateOtpByUserIdAsync(string userId)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null || string.IsNullOrEmpty(user.Email))
-                throw new Exception("User not found or email missing");
+            var user = await _context.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == userId);
+
+            if (user == null)
+                throw new KeyNotFoundException("User not found.");
 
             var otp = GenerateOtpCode();
-            await _db.StringSetAsync($"otp:user:{userId}", otp, TimeSpan.FromMinutes(5));
 
+            var otpCache = new EmailOtpCacheDto
+            {
+                Code = otp,
+                Attempts = 0
+            };
 
-            await _email.SendEmailAsync(user.Email, "Your OTP Code", $"Your OTP is: {otp}");
+            await _db.StringSetAsync(
+                $"auth:otp:user:{userId}",
+                JsonSerializer.Serialize(otpCache),
+                TimeSpan.FromMinutes(5));
+
+            await _emailService.SendEmailAsync(
+                user.Email!,
+                "Your OTP Code",
+                $"Your OTP code is <b>{otp}</b>. It will expire in 5 minutes.");
         }
 
         public async Task<bool> VerifyOtpByUserIdAsync(string userId, string otp)
         {
-            var cachedOtp = await _db.StringGetAsync($"otp:user:{userId}");
-            if (cachedOtp.IsNullOrEmpty)
+            var key = $"auth:otp:user:{userId}";
+
+            var json = await _db.StringGetAsync(key);
+
+            if (json.IsNullOrEmpty)
                 return false;
 
-            if (cachedOtp == otp)
+            var otpCache = JsonSerializer.Deserialize<EmailOtpCacheDto>(json!);
+
+            if (otpCache == null)
+                return false;
+
+            if (otpCache.Code == otp)
             {
-                await _db.KeyDeleteAsync($"otp:user:{userId}");
+                await _db.KeyDeleteAsync(key);
                 return true;
             }
+
+            otpCache.Attempts++;
+
+            if (otpCache.Attempts >= 5)
+            {
+                await _db.KeyDeleteAsync(key);
+                return false;
+            }
+
+            await _db.StringSetAsync(
+                key,
+                JsonSerializer.Serialize(otpCache),
+                TimeSpan.FromMinutes(5));
 
             return false;
         }
