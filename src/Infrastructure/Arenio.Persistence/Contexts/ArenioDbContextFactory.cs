@@ -15,7 +15,7 @@ namespace Arenio.Persistence.Contexts
             var optionsBuilder = new DbContextOptionsBuilder<ArenioDbContext>();
 
             optionsBuilder.UseSqlServer(
-                "Server=LAPTOP-SO94SQBE;Database=ArenioDb;Trusted_Connection=True;TrustServerCertificate=True;");
+                "Server=LAPTOP-SO94SQBE;Database=ArenioDb2;Trusted_Connection=True;TrustServerCertificate=True;");
 
             return new ArenioDbContext(optionsBuilder.Options);
         }
