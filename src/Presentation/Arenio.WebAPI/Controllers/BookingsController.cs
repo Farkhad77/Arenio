@@ -1,6 +1,7 @@
 ﻿using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
 using Arenio.Application.Settings;
+using Arenio.Persistence.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +28,9 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
+        //Oz bookingini silmek
         [HttpPost("cancel/{id}")]
+        [Authorize]
         public async Task<IActionResult> Cancel(Guid id)
         {
             var result = await _bookingService.CancelBookingAsync(id);
@@ -65,5 +68,50 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
+
+        [Authorize(Policy = Permissions.Booking.GetAll)]
+        [HttpGet]
+        public async Task<IActionResult> GetAllBookings(
+        [FromQuery] PaginationRequest request,
+        CancellationToken cancellationToken)
+        {
+            var result = await _bookingService.GetAllBookingsAsync(
+                request,
+                cancellationToken);
+
+            return Ok(result);
+        }
+
+        // Admin və Moderator booking silir
+        [Authorize(Policy = Permissions.Booking.Delete)]
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> DeleteBooking(Guid id)
+        {
+            var result = await _bookingService.DeleteBookingAsync(id);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
+       
+
+        // Stadion sahibi booking reject edir
+        [Authorize(Policy = Permissions.Booking.Reject)]
+        [HttpPatch("{id:guid}/reject")]
+        public async Task<IActionResult> RejectBooking(Guid id)
+        {
+            var result = await _bookingService.RejectBookingAsync(id);
+            return StatusCode((int)result.StatusCode, result);
+        }
+        [HttpGet("available-slots")]
+        public async Task<IActionResult> GetAvailableSlots(
+    [FromQuery] Guid stadiumId,
+    [FromQuery] DateOnly date)
+        {
+            var result = await _bookingService.GetAvailableSlotsAsync(
+                stadiumId,
+                date);
+
+            return StatusCode((int)result.StatusCode, result);
+        }
     }
 }
+

@@ -79,31 +79,7 @@ namespace Arenio.Application.Settings
 
 
         }
-        public static class TimeSlot
-        {
-            public const string Create = "TimeSlot.Create";
-            public const string Update = "TimeSlot.Update";
-            public const string Delete = "TimeSlot.Delete";
-            public const string GetAll = "TimeSlot.GetAll";
-            public const string GetById = "TimeSlot.GetById";
-            public const string View = "TimeSlot.View";
-            public const string ViewDetails = "TimeSlot.ViewDetails";
-            public const string Activate = "TimeSlot.Activate";
-            public const string DeActivate = "TimeSlot.DeActivate";
-            public const string GenerateDaily = "TimeSlot.GenerateDaily";
-            public const string GenerateWeekly = "TimeSlot.GenerateWeekly";
-            public const string GenerateMonthly = "TimeSlot.GenerateMonthly";
-            public const string ViewAvailability = "TimeSlot.ViewAvailability";
-
-
-            public static List<string> All = new() {
-            Create,Update,Delete,GetAll,GetById,View,ViewDetails,
-                Activate,DeActivate,GenerateDaily,GenerateWeekly,GenerateMonthly,ViewAvailability
-
-
-
-            };
-        }
+       
         public static class Booking
         {
             public const string Create = "Booking.Create";
@@ -124,5 +100,19 @@ namespace Arenio.Application.Settings
                 Create,Update,Delete,GetAll,GetById,View,ViewDetails,Cancel,Approve,Reject,ViewOwn,ViewAll,GetUserBookings
             };
         }
+        public static class OwnerRequest
+        {
+            public const string Create = "OwnerRequest.Create";
+            public const string GetMyRequest = "OwnerRequest.GetMyRequest";
+            public const string GetPendingRequests = "OwnerRequest.GetPendingRequests";
+            public const string GetById = "OwnerRequest.GetById";
+            public const string Approve = "OwnerRequest.Approve";
+            public const string Reject = "OwnerRequest.Reject";
+            public static List<string> All = new()
+            {
+                Create,GetMyRequest,GetPendingRequests,GetById,Approve,Reject
+            };
+        }
+     
     }
 }

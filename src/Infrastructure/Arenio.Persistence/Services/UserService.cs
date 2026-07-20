@@ -150,7 +150,7 @@ namespace Arenio.Persistence.Services
             if (_db == null) throw new Exception("_db is null");
             if (dto == null) throw new Exception("dto is null");
             if (string.IsNullOrEmpty(dto.Email)) throw new Exception("Email is empty");
-            await _db.StringSetAsync($"pendinguser:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
+            await _db.StringSetAsync($"auth:pending-user:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
 
 
             await _otpService.GenerateOtpByEmailAsync(dto.Email);
