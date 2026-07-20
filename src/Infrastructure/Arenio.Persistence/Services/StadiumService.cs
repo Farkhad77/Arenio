@@ -322,20 +322,22 @@ namespace Arenio.Persistence.Services
 
             return result;
         }
-        public async Task<BaseResponse<StadiumViewDetailDto?>> GetById(Guid stadiumId)
+        public async Task<BaseResponse<StadiumGetByIdDto?>> GetById(Guid stadiumId)
         {
             var stadium = await _context.Stadiums
                 .FirstOrDefaultAsync(x => x.Id == stadiumId);
 
             if (stadium == null)
             {
-                return new BaseResponse<StadiumViewDetailDto?>(
+                return new BaseResponse<StadiumGetByIdDto?>(
                     "Stadium not found",
                     HttpStatusCode.NotFound);
             }
 
-            var dto = new StadiumViewDetailDto
+            var dto = new StadiumGetByIdDto
             {
+                StadiumOwnerProfileId = stadium.StadiumOwnerProfileId,
+
                 Name = stadium.Name,
                 Description = stadium.Description,
                 City = stadium.City,
@@ -351,8 +353,9 @@ namespace Arenio.Persistence.Services
                 MaxBookingMinutes = stadium.MaxBookingMinutes
             };
 
-            return new BaseResponse<StadiumViewDetailDto?>(
-                dto, "Stadium details retrieved successfully.", 
+            return new BaseResponse<StadiumGetByIdDto?>(
+                dto,
+                "Stadium details retrieved successfully.",
                 HttpStatusCode.OK);
         }
         public async Task<BaseResponse<List<StadiumViewDetailDto>>> GetByUserId(string userId)

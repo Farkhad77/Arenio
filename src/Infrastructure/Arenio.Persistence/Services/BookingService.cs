@@ -336,7 +336,7 @@ namespace Arenio.Persistence.Services
                 "Booking deleted successfully.",
                 HttpStatusCode.OK);
         }*/ //bu servis artiq cancel bookingde var
-        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId) //owner bookingi otmena edir
+        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId) //owner reject edir
         {
             var userId = _currentUser.UserId;
 
@@ -349,6 +349,7 @@ namespace Arenio.Persistence.Services
 
             var booking = await _context.Bookings
                 .Include(x => x.Stadium)
+                    .ThenInclude(x => x.StadiumOwnerProfile)
                 .FirstOrDefaultAsync(x => x.Id == bookingId);
 
             if (booking == null)
@@ -358,7 +359,8 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            if (booking.Stadium.StadiumOwnerProfileId != userId)
+            // StadiumOwnerProfile.UserId ilə müqayisə edilir
+            if (booking.Stadium.StadiumOwnerProfile.UserId != userId)
             {
                 return new BaseResponse<string?>(
                     "You are not owner of this stadium.",
@@ -379,11 +381,6 @@ namespace Arenio.Persistence.Services
             await RemoveAvailableSlotsCache(
                 booking.StadiumId,
                 booking.StartDateTime);
-
-            return new BaseResponse<string?>(
-                null,
-                "Booking rejected successfully.",
-                HttpStatusCode.OK);
 
             return new BaseResponse<string?>(
                 null,

@@ -19,7 +19,7 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string?>> ActivateStadiumAsync(StadiumActivateDto dto);
         Task<BaseResponse<string?>> DeActivateStadiumAsync(StadiumDeactivateDto dto);
         Task<BaseResponse<string?>> VerifyStadiumAsync(StadiumVerifyDto dto);
-        Task<BaseResponse<StadiumViewDetailDto?>> GetById(Guid stadiumId);
+        Task<BaseResponse<StadiumGetByIdDto?>> GetById(Guid stadiumId);
         Task<BaseResponse<List<StadiumViewDetailDto>>> GetByUserId(string userId);
         Task<BaseResponse<List<StadiumViewDetailDto>>> GetMyStadiums();
     }

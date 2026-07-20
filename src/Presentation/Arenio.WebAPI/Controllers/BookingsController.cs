@@ -28,7 +28,9 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
+        //Oz bookingini silmek
         [HttpPost("cancel/{id}")]
+        [Authorize]
         public async Task<IActionResult> Cancel(Guid id)
         {
             var result = await _bookingService.CancelBookingAsync(id);
@@ -89,14 +91,7 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        // İstifadəçi öz booking-ni silir
-        [Authorize]
-        [HttpDelete("my/{id:guid}")]
-        public async Task<IActionResult> DeleteMyBooking(Guid id)
-        {
-            var result = await _bookingService.DeleteMyBookingAsync(id);
-            return StatusCode((int)result.StatusCode, result);
-        }
+       
 
         // Stadion sahibi booking reject edir
         [Authorize(Policy = Permissions.Booking.Reject)]
