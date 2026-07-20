@@ -25,6 +25,6 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.HasOne(x => x.Stadium)
             .WithMany(x => x.Bookings)
             .HasForeignKey(x => x.StadiumId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

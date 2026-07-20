@@ -115,7 +115,7 @@ namespace Arenio.Persistence.Migrations
                 column: "StadiumOwnerProfileId",
                 principalTable: "StadiumOwnerProfiles",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />

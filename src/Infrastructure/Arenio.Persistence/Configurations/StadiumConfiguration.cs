@@ -88,6 +88,6 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
         builder.HasMany(x => x.Bookings)
             .WithOne(x => x.Stadium)
             .HasForeignKey(x => x.StadiumId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
