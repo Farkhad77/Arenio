@@ -24,5 +24,6 @@ namespace Arenio.Domain.Entities
         public BookingStatus Status { get; set; } // Pending, Confirmed, Cancelled
 
         public Payment Payment { get; set; }
+        public string? RejectReason { get; set; }
     }
 }

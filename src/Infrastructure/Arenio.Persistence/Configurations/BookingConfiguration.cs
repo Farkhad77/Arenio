@@ -16,6 +16,8 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(x => x.EndDateTime).IsRequired();
         builder.Property(x => x.TotalPrice).HasColumnType("decimal(18,2)");
         builder.Property(x => x.Status).IsRequired().HasMaxLength(30);
+        builder.Property(x => x.RejectReason)
+       .HasMaxLength(500);
 
         builder.HasOne(x => x.User)
             .WithMany(x => x.Bookings)

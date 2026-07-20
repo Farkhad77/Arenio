@@ -73,7 +73,9 @@ namespace Arenio.WebAPI.Controllers
             var result = await _stadiumService.ViewAsync(request, cancellationToken);
             return Ok(result);
         }
+
         [HttpGet("{stadiumId:guid}")]
+        [Authorize (Policy = Permissions.Stadium.GetById)]
         public async Task<IActionResult> GetById(Guid stadiumId)
         {
             var result = await _stadiumService.GetById(stadiumId);
