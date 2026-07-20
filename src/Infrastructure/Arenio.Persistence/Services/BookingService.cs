@@ -1,4 +1,5 @@
-﻿using Arenio.Application.Abstracts.Services;
+﻿using Arenio.Application.Abstracts.Extensions;
+using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
@@ -21,19 +22,26 @@ namespace Arenio.Persistence.Services
         private readonly IAvailabilityService _availability;
         private readonly IPricingService _pricing;
         private readonly ICurrentUserService _currentUser;
+        private readonly IRedisCacheService _redisCacheService;
 
         public BookingService(
             ArenioDbContext context,
             IRedisLockService lockService,
             IAvailabilityService availability,
             IPricingService pricing,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,IRedisCacheService redisCacheService)
         {
             _context = context;
             _lockService = lockService;
             _availability = availability;
             _pricing = pricing;
             _currentUser = currentUser;
+            _redisCacheService = redisCacheService; 
+        }
+        private async Task RemoveAvailableSlotsCache(Guid stadiumId, DateTime date)
+        {
+            var cacheKey = $"available-slots:{stadiumId}:{date:yyyy-MM-dd}";
+            await _redisCacheService.RemoveAsync(cacheKey);
         }
 
         public async Task<BaseResponse<string?>> CreateBookingAsync(BookingCreateDto dto)
@@ -93,6 +101,15 @@ namespace Arenio.Persistence.Services
 
                 await tx.CommitAsync();
 
+                await RemoveAvailableSlotsCache(
+                    booking.StadiumId,
+                    booking.StartDateTime);
+
+                return new BaseResponse<string?>(
+                    booking.Id.ToString(),
+                    "Booking created",
+                    HttpStatusCode.Created);
+
                 // ✔ Sənin qayda: (T data, string message, statusCode)
                 return new BaseResponse<string?>(
                     booking.Id.ToString(),
@@ -106,7 +123,7 @@ namespace Arenio.Persistence.Services
             }
         }
 
-        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id)
+        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id) //oz bookingi otmena elemek 
         {
             var userId = _currentUser.UserId;
 
@@ -128,9 +145,24 @@ namespace Arenio.Persistence.Services
                     "You cannot cancel this booking",
                     HttpStatusCode.Forbidden);
 
+            if (booking.Status == BookingStatus.Cancelled)
+                return new BaseResponse<bool>(
+                    "Booking is already cancelled",
+                    HttpStatusCode.BadRequest);
+
+            // Oyunun başlamasına 6 saatdən az qalıbsa ləğv etmək olmaz
+            if (booking.StartDateTime <= DateTime.UtcNow.AddHours(6))
+                return new BaseResponse<bool>(
+                    "Bookings cannot be cancelled within 6 hours of the start time.",
+                    HttpStatusCode.BadRequest);
+
             booking.Status = BookingStatus.Cancelled;
 
             await _context.SaveChangesAsync();
+
+            await RemoveAvailableSlotsCache(
+                booking.StadiumId,
+                booking.StartDateTime);
 
             return new BaseResponse<bool>(
                 "Cancelled",
@@ -221,6 +253,190 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<List<BookingGetMyDto>>(
                 data,
                 "Success",
+                HttpStatusCode.OK);
+        }
+        public async Task<PagedResult<BookingDto>> GetAllBookingsAsync(
+    PaginationRequest request,
+    CancellationToken cancellationToken)
+        {
+            var query = _context.Bookings
+                .AsNoTracking();
+
+            return await query
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new BookingDto
+                {
+                    Id = x.Id,
+                    UserId = x.UserId,
+                    StadiumId = x.StadiumId,
+                    StadiumName = x.Stadium.Name,
+                    StartDateTime = x.StartDateTime,
+                    EndDateTime = x.EndDateTime,
+                    TotalPrice = x.TotalPrice,
+                    Status = x.Status
+                })
+                .ToPagedResultAsync(request, cancellationToken);
+        }
+        public async Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId) //adminin bookingi silmesi
+        {
+            var booking = await _context.Bookings
+                .FirstOrDefaultAsync(x => x.Id == bookingId);
+
+            if (booking == null)
+            {
+                return new BaseResponse<string?>(
+                    "Booking not found.",
+                    HttpStatusCode.NotFound);
+            }
+            var stadiumId = booking.StadiumId;
+            var date = booking.StartDateTime;
+
+            _context.Bookings.Remove(booking);
+
+            await _context.SaveChangesAsync();
+
+            await RemoveAvailableSlotsCache(stadiumId, date);
+
+            return new BaseResponse<string?>(
+                null,
+                "Booking deleted successfully.",
+                HttpStatusCode.OK);
+
+           
+        }
+        /*public async Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            var booking = await _context.Bookings
+                .FirstOrDefaultAsync(x =>
+                    x.Id == bookingId &&
+                    x.UserId == userId);
+
+            if (booking == null)
+            {
+                return new BaseResponse<string?>(
+                    "Booking not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            _context.Bookings.Remove(booking);
+
+            await _context.SaveChangesAsync();
+
+            return new BaseResponse<string?>(
+                null,
+                "Booking deleted successfully.",
+                HttpStatusCode.OK);
+        }*/ //bu servis artiq cancel bookingde var
+        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId) //owner reject edir
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return new BaseResponse<string?>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            var booking = await _context.Bookings
+                .Include(x => x.Stadium)
+                    .ThenInclude(x => x.StadiumOwnerProfile)
+                .FirstOrDefaultAsync(x => x.Id == bookingId);
+
+            if (booking == null)
+            {
+                return new BaseResponse<string?>(
+                    "Booking not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            // StadiumOwnerProfile.UserId ilə müqayisə edilir
+            if (booking.Stadium.StadiumOwnerProfile.UserId != userId)
+            {
+                return new BaseResponse<string?>(
+                    "You are not owner of this stadium.",
+                    HttpStatusCode.Forbidden);
+            }
+
+            if (booking.Status != BookingStatus.Pending)
+            {
+                return new BaseResponse<string?>(
+                    "Booking cannot be rejected.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            booking.Status = BookingStatus.Cancelled;
+
+            await _context.SaveChangesAsync();
+
+            await RemoveAvailableSlotsCache(
+                booking.StadiumId,
+                booking.StartDateTime);
+
+            return new BaseResponse<string?>(
+                null,
+                "Booking rejected successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<BookingAvailableSlotsDto>>> GetAvailableSlotsAsync(
+    Guid stadiumId,
+    DateOnly date)
+        {
+            var stadium = await _context.Stadiums
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == stadiumId);
+
+            if (stadium == null)
+            {
+                return new BaseResponse<List<BookingAvailableSlotsDto>>(
+                    "Stadium not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            var bookings = await _context.Bookings
+                .AsNoTracking()
+                .Where(x =>
+                    x.StadiumId == stadiumId &&
+                    (x.Status == BookingStatus.Pending ||
+                     x.Status == BookingStatus.Confirmed) &&
+                    x.StartDateTime.Date == date.ToDateTime(TimeOnly.MinValue).Date)
+                .ToListAsync();
+
+            var slots = new List<BookingAvailableSlotsDto>();
+
+            var current = date.ToDateTime(stadium.OpenTime);
+            var close = date.ToDateTime(stadium.CloseTime);
+
+            while (current < close)
+            {
+                var end = current.AddHours(1);
+
+                var hasConflict = bookings.Any(x =>
+                    x.StartDateTime < end &&
+                    x.EndDateTime > current);
+
+                slots.Add(new BookingAvailableSlotsDto
+                {
+                    StartTime = current,
+                    EndTime = end,
+                    IsAvailable = !hasConflict
+                });
+
+                current = end;
+            }
+
+            return new BaseResponse<List<BookingAvailableSlotsDto>>(
+                slots,
+                "Available slots",
                 HttpStatusCode.OK);
         }
     }

@@ -34,6 +34,10 @@ namespace Arenio.Persistence.Migrations
                     b.Property<DateTime>("EndDateTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<Guid>("StadiumId")
                         .HasColumnType("uniqueidentifier");
 
@@ -161,7 +165,7 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<TimeSpan>("CloseTime")
+                    b.Property<TimeOnly>("CloseTime")
                         .HasColumnType("time");
 
                     b.Property<DateTime>("CreatedAt")
@@ -192,7 +196,7 @@ namespace Arenio.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<TimeSpan>("OpenTime")
+                    b.Property<TimeOnly>("OpenTime")
                         .HasColumnType("time");
 
                     b.Property<decimal>("PricePerHour")
@@ -531,7 +535,7 @@ namespace Arenio.Persistence.Migrations
                     b.HasOne("Arenio.Domain.Entities.StadiumOwnerProfile", "StadiumOwnerProfile")
                         .WithMany("OwnedStadiums")
                         .HasForeignKey("StadiumOwnerProfileId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ReviewedBy");
@@ -544,7 +548,7 @@ namespace Arenio.Persistence.Migrations
                     b.HasOne("Arenio.Domain.Entities.User", "User")
                         .WithOne("StadiumOwnerProfile")
                         .HasForeignKey("Arenio.Domain.Entities.StadiumOwnerProfile", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("User");

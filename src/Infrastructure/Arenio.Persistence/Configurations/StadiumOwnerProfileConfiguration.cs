@@ -31,12 +31,12 @@ namespace Arenio.Persistence.Configurations
             builder.HasOne(x => x.User)
                 .WithOne(x => x.StadiumOwnerProfile)
                 .HasForeignKey<StadiumOwnerProfile>(x => x.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasMany(x => x.OwnedStadiums)
                 .WithOne(x => x.StadiumOwnerProfile)
                 .HasForeignKey(x => x.StadiumOwnerProfileId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

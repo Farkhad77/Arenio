@@ -205,6 +205,6 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<string>(
                 "Owner request rejected successfully.",
                 HttpStatusCode.OK);
-        }
+        } 
     }
 }

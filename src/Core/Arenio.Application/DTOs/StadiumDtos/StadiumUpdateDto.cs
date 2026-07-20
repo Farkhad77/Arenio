@@ -24,8 +24,8 @@ namespace Arenio.Application.DTOs.StadiumDtos
         public string SurfaceType { get; set; }
 
         // CONFIG (çox vacib əlavə)
-        public TimeSpan OpenTime { get; set; }
-        public TimeSpan CloseTime { get; set; }
+        public TimeOnly OpenTime { get; set; }
+        public TimeOnly CloseTime { get; set; }
 
         public int MinBookingMinutes { get; set; }
         public int MaxBookingMinutes { get; set; }
