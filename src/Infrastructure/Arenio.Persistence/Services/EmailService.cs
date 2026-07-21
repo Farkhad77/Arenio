@@ -8,6 +8,7 @@ using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 using Arenio.Application.Abstracts.Services;
+using Arenio.Application.DTOs.BookingDtos;
 
 namespace Arenio.Persistence.Services
 {
@@ -39,6 +40,26 @@ namespace Arenio.Persistence.Services
             mail.To.Add(to);
 
             await client.SendMailAsync(mail);
+        }
+        public async Task SendBookingRejectedEmailAsync(BookingRejectedEventDto dto)
+        {
+            var subject = "Booking Rejected";
+
+            var body = $@"
+Hello {dto.UserName},
+
+Unfortunately, your booking request has been rejected.
+
+Stadium: {dto.StadiumName}
+Booking Date: {dto.BookingDate:dd.MM.yyyy HH:mm}
+
+Reason:
+{dto.RejectReason}
+
+Regards,
+Arenio Team";
+
+            await SendEmailAsync(dto.Email, subject, body);
         }
     }
 }

@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Arenio.Persistence.Services
@@ -336,7 +337,9 @@ namespace Arenio.Persistence.Services
                 "Booking deleted successfully.",
                 HttpStatusCode.OK);
         }*/ //bu servis artiq cancel bookingde var
-        public async Task<BaseResponse<string?>> RejectBookingAsync(Guid bookingId) //owner reject edir
+        public async Task<BaseResponse<string?>> RejectBookingAsync(
+    Guid bookingId,
+    BookingRejectDto dto)//owner reject edir
         {
             var userId = _currentUser.UserId;
 
@@ -348,9 +351,10 @@ namespace Arenio.Persistence.Services
             }
 
             var booking = await _context.Bookings
-                .Include(x => x.Stadium)
-                    .ThenInclude(x => x.StadiumOwnerProfile)
-                .FirstOrDefaultAsync(x => x.Id == bookingId);
+     .Include(x => x.User)
+     .Include(x => x.Stadium)
+         .ThenInclude(x => x.StadiumOwnerProfile)
+     .FirstOrDefaultAsync(x => x.Id == bookingId);
 
             if (booking == null)
             {
@@ -367,14 +371,33 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.Forbidden);
             }
 
-            if (booking.Status != BookingStatus.Pending)
+           /* if (booking.Status != BookingStatus.Pending)
             {
                 return new BaseResponse<string?>(
                     "Booking cannot be rejected.",
                     HttpStatusCode.BadRequest);
-            }
-
+            }*/
             booking.Status = BookingStatus.Cancelled;
+
+            var @event = new BookingRejectedEventDto
+            {
+                BookingId = booking.Id,
+                Email = booking.User.Email!,
+                UserName = booking.User.FullName,
+                StadiumName = booking.Stadium.Name,
+                RejectReason = dto.RejectReason,
+                BookingDate = booking.StartDateTime
+               
+            };
+
+            _context.OutboxMessages.Add(new OutboxMessage
+            {
+                Id = Guid.NewGuid(),
+                Type = nameof(BookingRejectedEventDto),
+                Payload = JsonSerializer.Serialize(@event),
+                CreatedAt = DateTime.UtcNow,
+                Processed = false
+            });
 
             await _context.SaveChangesAsync();
 

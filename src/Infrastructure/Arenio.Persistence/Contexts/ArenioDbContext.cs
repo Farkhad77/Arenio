@@ -33,5 +33,6 @@ namespace Arenio.Persistence.Contexts
         }
         public DbSet<StadiumOwnerProfile> StadiumOwnerProfiles { get; set; }
         public DbSet<OwnerRequest> OwnerRequests { get; set; }
+        public DbSet<OutboxMessage> OutboxMessages { get; set; }
     }
 }
