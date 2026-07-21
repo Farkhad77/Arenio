@@ -1,5 +1,8 @@
-﻿using Arenio.Application.Abstracts.Repositories;
+﻿using Arenio.Application.Abstracts.Rabbit;
+using Arenio.Application.Abstracts.Repositories;
 using Arenio.Application.Abstracts.Services;
+using Arenio.Persistence.BackgroundJobs;
+using Arenio.Persistence.Rabbit;
 using Arenio.Persistence.Repositories;
 using Arenio.Persistence.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,6 +40,9 @@ namespace Arenio.Persistence
             services.AddScoped<IModeratorService,ModeratorService>();
 
             #endregion
+            services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
+            services.AddHostedService<OutboxProcessor>();
+            services.AddHostedService<BookingRejectedConsumer>();
         }
     }
 }

@@ -11,6 +11,8 @@ using Arenio.Application.Abstracts.Repositories;
 using Arenio.Persistence.Repositories;
 using StackExchange.Redis;
 using Arenio.WebAPI.Middlewares;
+using Microsoft.Extensions.Options;
+using RabbitMQ.Client;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -104,10 +106,26 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.Configure<RabbitMqSettings>(
+    builder.Configuration.GetSection("RabbitMQ"));
 builder.Services.AddStackExchangeRedisCache(options =>
 {
     options.Configuration = builder.Configuration.GetConnectionString("Redis");
 
+});
+builder.Services.AddSingleton<IConnection>(sp =>
+{
+    var settings = sp.GetRequiredService<IOptions<RabbitMqSettings>>().Value;
+
+    var factory = new ConnectionFactory
+    {
+        HostName = settings.Host,
+        Port = settings.Port,
+        UserName = settings.UserName,
+        Password = settings.Password
+    };
+
+    return factory.CreateConnection();
 });
 
 

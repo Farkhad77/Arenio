@@ -91,14 +91,14 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-       
+
 
         // Stadion sahibi booking reject edir
         [Authorize(Policy = Permissions.Booking.Reject)]
         [HttpPatch("{id:guid}/reject")]
-        public async Task<IActionResult> RejectBooking(Guid id)
+        public async Task<IActionResult> RejectBooking(Guid id, BookingRejectDto dto)
         {
-            var result = await _bookingService.RejectBookingAsync(id);
+            var result = await _bookingService.RejectBookingAsync(id,dto);
             return StatusCode((int)result.StatusCode, result);
         }
         [HttpGet("available-slots")]
