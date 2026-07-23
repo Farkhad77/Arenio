@@ -38,11 +38,13 @@ namespace Arenio.Persistence
             services.AddScoped<IRedisCacheService, RedisCacheService>();
             services.AddScoped<IOwnerRequestService, OwnerRequestService>();
             services.AddScoped<IModeratorService,ModeratorService>();
-
+            services.AddScoped<IElasticSearchService, ElasticSearchService>();
             #endregion
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
             services.AddHostedService<OutboxProcessor>();
             services.AddHostedService<BookingRejectedConsumer>();
+            services.AddHostedService<BookingDeletedConsumer>();
+            
         }
     }
 }
