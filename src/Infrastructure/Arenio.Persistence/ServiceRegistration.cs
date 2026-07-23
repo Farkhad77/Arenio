@@ -43,6 +43,7 @@ namespace Arenio.Persistence
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
             services.AddHostedService<OutboxProcessor>();
             services.AddHostedService<BookingRejectedConsumer>();
+            services.AddHostedService<BookingDeletedConsumer>();
         }
     }
 }

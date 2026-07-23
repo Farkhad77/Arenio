@@ -278,9 +278,11 @@ namespace Arenio.Persistence.Services
                 })
                 .ToPagedResultAsync(request, cancellationToken);
         }
-        public async Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId) //adminin bookingi silmesi
+        public async Task<BaseResponse<string?>> DeleteBookingAsync(Guid bookingId) //admin ucun
         {
             var booking = await _context.Bookings
+                .Include(x => x.User)
+                .Include(x => x.Stadium)
                 .FirstOrDefaultAsync(x => x.Id == bookingId);
 
             if (booking == null)
@@ -289,6 +291,25 @@ namespace Arenio.Persistence.Services
                     "Booking not found.",
                     HttpStatusCode.NotFound);
             }
+
+            var @event = new BookingDeletedEventDto
+            {
+                BookingId = booking.Id,
+                Email = booking.User.Email!,
+                UserName = booking.User.FullName,
+                StadiumName = booking.Stadium.Name,
+                BookingDate = booking.StartDateTime
+            };
+
+            _context.OutboxMessages.Add(new OutboxMessage
+            {
+                Id = Guid.NewGuid(),
+                Type = nameof(BookingDeletedEventDto),
+                Payload = JsonSerializer.Serialize(@event),
+                CreatedAt = DateTime.UtcNow,
+                Processed = false
+            });
+
             var stadiumId = booking.StadiumId;
             var date = booking.StartDateTime;
 
@@ -302,8 +323,6 @@ namespace Arenio.Persistence.Services
                 null,
                 "Booking deleted successfully.",
                 HttpStatusCode.OK);
-
-           
         }
         /*public async Task<BaseResponse<string?>> DeleteMyBookingAsync(Guid bookingId)
         {

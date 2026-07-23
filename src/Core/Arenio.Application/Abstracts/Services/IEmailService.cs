@@ -11,5 +11,6 @@ namespace Arenio.Application.Abstracts.Services
     {
         Task SendEmailAsync(string to, string subject, string body, bool isHtml = false);
         Task SendBookingRejectedEmailAsync(BookingRejectedEventDto dto);
+        Task SendBookingDeletedEmailAsync(BookingDeletedEventDto dto);
     }
 }

@@ -61,5 +61,23 @@ Arenio Team";
 
             await SendEmailAsync(dto.Email, subject, body);
         }
+        public async Task SendBookingDeletedEmailAsync(
+    BookingDeletedEventDto dto)
+        {
+            var body = $@"
+        Salam {dto.UserName},
+
+        '{dto.StadiumName}' stadionu üçün
+        {dto.BookingDate:dd.MM.yyyy HH:mm}
+        tarixində olan rezervasiyanız administrator tərəfindən ləğv edilmişdir.
+
+        Əlavə suallarınız olarsa bizimlə əlaqə saxlaya bilərsiniz.
+    ";
+
+            await SendEmailAsync(
+                dto.Email,
+                "Booking Deleted",
+                body);
+        }
     }
 }
