@@ -13,6 +13,8 @@ using StackExchange.Redis;
 using Arenio.WebAPI.Middlewares;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
+using Elastic.Clients.Elasticsearch;
+using Arenio.Persistence.ElasticSearch;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -127,13 +129,26 @@ builder.Services.AddSingleton<IConnection>(sp =>
 
     return factory.CreateConnection();
 });
+builder.Services.Configure<ElasticSearchSettings>(
+    builder.Configuration.GetSection("ElasticSearch"));
 
+builder.Services.AddSingleton(sp =>
+{
+    var settings = sp.GetRequiredService<IOptions<ElasticSearchSettings>>().Value;
+
+    var client = new ElasticsearchClient(new Uri(settings.Url));
+
+    return client;
+});
 
 builder.Services.RegisterService();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+
+await ElasticIndexInitializer.InitializeAsync(app.Services);
+
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

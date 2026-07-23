@@ -22,15 +22,17 @@ namespace Arenio.Persistence.Services
         private readonly ArenioDbContext _context;
         private readonly IStadiumRepository _stadiumRepository;
         private readonly IRedisCacheService _redisCacheService;
+        private readonly IElasticSearchService _elasticSearchService;
         public StadiumService(
             ArenioDbContext context,
             ICurrentUserService currentUser, IStadiumRepository stadiumRepository,
-        IRedisCacheService redisCacheService)
+        IRedisCacheService redisCacheService, IElasticSearchService elasticSearchService)
         {
             _context = context;
             _currentUser = currentUser;
             _stadiumRepository = stadiumRepository;
             _redisCacheService = redisCacheService;
+            _elasticSearchService = elasticSearchService;
         }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
         {
@@ -72,8 +74,9 @@ namespace Arenio.Persistence.Services
             };
 
             _context.Stadiums.Add(stadium);
-
             await _context.SaveChangesAsync();
+            await _elasticSearchService.IndexStadiumAsync(stadium);
+            
 
             return new BaseResponse<string?>(
                 stadium.Id.ToString(),
