@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Caching.Distributed;
 using StackExchange.Redis;
 using System.Net;
@@ -212,6 +213,22 @@ namespace Arenio.WebAPI.Controllers
             }
 
             return Ok(new { message = "Logged out successfully" });
+        }
+        [HttpPost("forgot-password")]
+        [EnableRateLimiting("ForgotPasswordPolicy")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
+        {
+            var response = await _userService.ForgotPasswordAsync(dto);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
+        {
+            var response = await _userService.ResetPasswordAsync(dto);
+
+            return StatusCode((int)response.StatusCode, response);
         }
 
     }

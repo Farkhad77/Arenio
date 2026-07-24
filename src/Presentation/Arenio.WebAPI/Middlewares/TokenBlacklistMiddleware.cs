@@ -1,4 +1,7 @@
-﻿using Microsoft.Extensions.Caching.Distributed;
+﻿using Arenio.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Caching.Distributed;
+using System.Security.Claims;
 
 namespace Arenio.WebAPI.Middlewares
 {
@@ -11,7 +14,10 @@ namespace Arenio.WebAPI.Middlewares
             _next = next;
         }
 
-        public async Task InvokeAsync(HttpContext context, IDistributedCache cache)
+        public async Task InvokeAsync(
+    HttpContext context,
+    IDistributedCache cache,
+    UserManager<User> userManager)
         {
             var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
             if (!string.IsNullOrEmpty(token))
@@ -22,6 +28,32 @@ namespace Arenio.WebAPI.Middlewares
                     context.Response.StatusCode = 401;
                     await context.Response.WriteAsync("Token invalid");
                     return;
+                }
+            }
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var tokenSecurityStamp = context.User.FindFirst("security_stamp")?.Value;
+
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    var user = await userManager.FindByIdAsync(userId);
+
+                    if (user == null)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsync("User not found.");
+                        return;
+                    }
+
+                    var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
+
+                    if (tokenSecurityStamp != currentSecurityStamp)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsync("Token is no longer valid.");
+                        return;
+                    }
                 }
             }
 

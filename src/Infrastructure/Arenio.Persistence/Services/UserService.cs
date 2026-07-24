@@ -21,7 +21,8 @@ using System.Threading.Tasks;
 using StackExchange.Redis;
 using IDatabase = StackExchange.Redis.IDatabase;
 using Arenio.Application.Abstracts.Helpers;
-
+using Microsoft.AspNetCore.WebUtilities;
+using System.Text;
 namespace Arenio.Persistence.Services
 {
     public class UserService : IUserService
@@ -35,12 +36,17 @@ namespace Arenio.Persistence.Services
         private readonly IOtpService _otpService;
         private readonly IDatabase _db;
         private readonly IConnectionMultiplexer _redisConnection;
-
+        private readonly IForgotPasswordRateLimiterService _forgotPasswordRateLimiterService;
+        private readonly IEmailService _emailService;
+        private readonly FrontendSettings _frontendSettings;
+        
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
             RoleManager<IdentityRole> roleManager, IRoleService roleService,
             ArenioDbContext context,
-            IOtpService otpService, IConnectionMultiplexer redisConnection)
+            IOtpService otpService, IConnectionMultiplexer redisConnection, 
+            IForgotPasswordRateLimiterService forgotPasswordRateLimiterService, IEmailService emailService,
+IOptions<FrontendSettings> frontendSettings)
             
             
         {
@@ -53,7 +59,9 @@ namespace Arenio.Persistence.Services
             _otpService = otpService;
             _redisConnection = redisConnection;
             _db = _redisConnection.GetDatabase();
-
+            _forgotPasswordRateLimiterService = forgotPasswordRateLimiterService;
+            _emailService = emailService;
+            _frontendSettings = frontendSettings.Value;
         }
         public async Task<BaseResponse<PagedResult<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
@@ -199,12 +207,12 @@ namespace Arenio.Persistence.Services
 
 
             var userRoles = await _userManager.GetRolesAsync(user);
-
+            var securityStamp = await _userManager.GetSecurityStampAsync(user);
 
             var claims = new List<Claim>
     {
         new Claim(ClaimTypes.Email, user.Email!),
-
+        new Claim("security_stamp", securityStamp),
 
         new Claim(ClaimTypes.NameIdentifier, user.Id),
         new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
@@ -321,6 +329,139 @@ namespace Arenio.Persistence.Services
                 "Token refreshed",
                 HttpStatusCode.OK
             );
+        }
+
+
+        public async Task<BaseResponse<string?>> ForgotPasswordAsync(ForgotPasswordDto dto)
+        {
+            var allowed = await _forgotPasswordRateLimiterService.IsAllowedAsync(dto.Email);
+
+            if (!allowed)
+            {
+                return new BaseResponse<string?>(
+                    "Çox sayda sorğu göndərilib. Zəhmət olmasa 10 dəqiqə sonra yenidən cəhd edin.",
+                    HttpStatusCode.TooManyRequests);
+            }
+
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+
+            if (user == null)
+            {
+                return new BaseResponse<string?>(
+                    "Əgər bu email ilə hesab mövcuddursa, şifrə sıfırlama linki göndərildi.",
+                    true,
+                    HttpStatusCode.OK);
+            }
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(
+            Encoding.UTF8.GetBytes(token));
+            var resetLink =
+            $"{_frontendSettings.ResetPasswordUrl}" +
+            $"?userId={user.Id}" +
+            $"&token={encodedToken}";
+            var body = $@"
+<html>
+<head>
+    <style>
+        body {{
+            font-family: Arial, sans-serif;
+        }}
+
+        .button {{
+            display: inline-block;
+            padding: 12px 20px;
+            background-color: #2563eb;
+            color: white !important;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }}
+    </style>
+</head>
+<body>
+
+<h2>Arenio Password Reset</h2>
+
+<p>Hello {user.UserName},</p>
+
+<p>
+You requested to reset your password.
+Click the button below to continue.
+</p>
+
+<p>
+    <a class='button' href='{resetLink}'>
+        Reset Password
+    </a>
+</p>
+
+<p>
+If you didn't request this, you can safely ignore this email.
+</p>
+
+<p>
+This link will expire according to the ASP.NET Identity token lifetime.
+</p>
+
+</body>
+</html>";
+            await _emailService.SendEmailAsync(
+            user.Email!,
+            "Reset your Arenio password",
+            body,
+            true);
+            return new BaseResponse<string?>(
+            null,
+            "Password reset link has been sent to your email.",
+            HttpStatusCode.OK);
+
+        }
+
+        public async Task<BaseResponse<string?>> ResetPasswordAsync(ResetPasswordDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(dto.UserId);
+
+            if (user == null)
+            {
+                return new BaseResponse<string?>(
+                    "User not found.",
+                    HttpStatusCode.NotFound);
+            }
+            string decodedToken;
+
+            try
+            {
+                decodedToken = Encoding.UTF8.GetString(
+                    WebEncoders.Base64UrlDecode(dto.Token));
+            }
+            catch
+            {
+                return new BaseResponse<string?>(
+                    "Invalid reset token.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            var result = await _userManager.ResetPasswordAsync(
+                user,
+                decodedToken,
+                dto.NewPassword);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(
+                    Environment.NewLine,
+                    result.Errors.Select(x => x.Description));
+
+                return new BaseResponse<string?>(
+                    errors,
+                    HttpStatusCode.BadRequest);
+            }
+            await _userManager.UpdateSecurityStampAsync(user);
+            return new BaseResponse<string?>(
+            null,
+            "Password has been reset successfully.",
+            HttpStatusCode.OK);
+            
+
         }
 
 

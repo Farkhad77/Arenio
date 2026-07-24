@@ -16,5 +16,9 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<PagedResult<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10);
         Task<BaseResponse<UserDto>> GetByIdAsync(string id);
         Task<BaseResponse<string>> DeleteAsync(string id);
+        Task<BaseResponse<string?>> ForgotPasswordAsync(ForgotPasswordDto dto);
+
+        Task<BaseResponse<string?>> ResetPasswordAsync(ResetPasswordDto dto);
+       
     }
 }

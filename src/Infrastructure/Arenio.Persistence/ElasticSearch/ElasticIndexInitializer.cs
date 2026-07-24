@@ -18,14 +18,18 @@ namespace Arenio.Persistence.ElasticSearch
                 using var scope = serviceProvider.CreateScope();
 
                 var client = scope.ServiceProvider.GetRequiredService<ElasticsearchClient>();
+            var ping = await client.PingAsync();
 
-                var exists = await client.Indices.ExistsAsync("stadiums");
+            Console.WriteLine($"Ping success: {ping.IsSuccess()}");
+            Console.WriteLine(ping.DebugInformation);
+            var exists = await client.Indices.ExistsAsync("stadiums");
 
                 Console.WriteLine($"Exists: {exists.Exists}");
 
                 if (!exists.Exists)
                 {
-                    var response = await client.Indices.CreateAsync("stadiums");
+                
+                var response = await client.Indices.CreateAsync("stadiums");
 
                     Console.WriteLine($"Success: {response.IsSuccess()}");
 
