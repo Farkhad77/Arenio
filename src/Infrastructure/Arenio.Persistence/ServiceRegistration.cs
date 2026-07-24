@@ -44,7 +44,7 @@ namespace Arenio.Persistence
             services.AddHostedService<OutboxProcessor>();
             services.AddHostedService<BookingRejectedConsumer>();
             services.AddHostedService<BookingDeletedConsumer>();
-            
+            services.AddScoped<IForgotPasswordRateLimiterService, ForgotPasswordRateLimiterService>();
         }
     }
 }

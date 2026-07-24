@@ -15,6 +15,8 @@ using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Elastic.Clients.Elasticsearch;
 using Arenio.Persistence.ElasticSearch;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -140,7 +142,20 @@ builder.Services.AddSingleton(sp =>
 
     return client;
 });
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("ForgotPasswordPolicy", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 3; // maksimum 3 request
+        limiterOptions.Window = TimeSpan.FromMinutes(1); // 1 d?qiq?d?
+        limiterOptions.QueueLimit = 0;
+        limiterOptions.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
 
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
+builder.Services.Configure<FrontendSettings>(
+    builder.Configuration.GetSection("FrontendSettings"));
 builder.Services.RegisterService();
 
 var app = builder.Build();
@@ -154,11 +169,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseRateLimiter();
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+app.UseAuthentication();
 app.UseMiddleware<TokenBlacklistMiddleware>();
+app.UseAuthorization();
 
 app.MapControllers();
-
-app.Run();
