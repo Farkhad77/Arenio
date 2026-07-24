@@ -427,12 +427,24 @@ This link will expire according to the ASP.NET Identity token lifetime.
                     "User not found.",
                     HttpStatusCode.NotFound);
             }
-            var decodedToken = Encoding.UTF8.GetString(
-            WebEncoders.Base64UrlDecode(dto.Token));
+            string decodedToken;
+
+            try
+            {
+                decodedToken = Encoding.UTF8.GetString(
+                    WebEncoders.Base64UrlDecode(dto.Token));
+            }
+            catch
+            {
+                return new BaseResponse<string?>(
+                    "Invalid reset token.",
+                    HttpStatusCode.BadRequest);
+            }
+
             var result = await _userManager.ResetPasswordAsync(
-            user,
-            decodedToken,
-            dto.NewPassword);
+                user,
+                decodedToken,
+                dto.NewPassword);
             if (!result.Succeeded)
             {
                 var errors = string.Join(
@@ -443,10 +455,12 @@ This link will expire according to the ASP.NET Identity token lifetime.
                     errors,
                     HttpStatusCode.BadRequest);
             }
+            await _userManager.UpdateSecurityStampAsync(user);
             return new BaseResponse<string?>(
             null,
             "Password has been reset successfully.",
             HttpStatusCode.OK);
+            
 
         }
 
