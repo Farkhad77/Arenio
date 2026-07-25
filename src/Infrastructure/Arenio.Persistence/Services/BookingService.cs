@@ -481,5 +481,6 @@ namespace Arenio.Persistence.Services
                 "Available slots",
                 HttpStatusCode.OK);
         }
+        
     }
 }

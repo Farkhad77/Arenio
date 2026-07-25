@@ -1,4 +1,5 @@
 ﻿using Arenio.Application.Abstracts.Services;
+using Arenio.Application.DTOs.BookingDtos;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Microsoft.AspNetCore.Authorization;
@@ -95,6 +96,13 @@ namespace Arenio.WebAPI.Controllers
         {
             var result = await _stadiumService.GetMyStadiums();
             return StatusCode((int)result.StatusCode, result);
+        }
+        [HttpGet("my-stadiums-bookings")]
+        [Authorize(Roles = "Owner")]
+        public async Task<IActionResult> GetMyBookings([FromQuery] BookingOwnerFilterDto filter)
+        {
+            var response = await _stadiumService.GetMyStadiumBookingsAsync(filter);
+            return StatusCode((int)response.StatusCode, response);
         }
 
     }
