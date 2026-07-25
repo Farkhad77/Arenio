@@ -1,5 +1,6 @@
 ﻿using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.RequestDtos;
+using Arenio.Application.DTOs.UserDtos;
 using Arenio.Application.Settings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -56,6 +57,26 @@ namespace Arenio.WebAPI.Controllers
             var result = await _moderatorService.RejectOwnerRequest(id, dto);
 
             return StatusCode((int)result.StatusCode, result);
+        }
+
+        [HttpPut("users/{userId}/block")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> BlockUser(
+    string userId,
+    [FromBody] UserBlockDto dto)
+        {
+            var response = await _moderatorService.BlockUserAsync(userId, dto);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpPut("users/{userId}/unblock")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UnblockUser(string userId)
+        {
+            var response = await _moderatorService.UnblockUserAsync(userId);
+
+            return StatusCode((int)response.StatusCode, response);
         }
     }
 }
