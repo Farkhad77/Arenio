@@ -1,5 +1,6 @@
 ﻿using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.RequestDtos;
+using Arenio.Application.DTOs.UserDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
 using Arenio.Domain.Enums;
@@ -205,6 +206,94 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<string>(
                 "Owner request rejected successfully.",
                 HttpStatusCode.OK);
-        } 
+        }
+        public async Task<BaseResponse<string?>> BlockUserAsync(
+            string userId,
+            UserBlockDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return new BaseResponse<string?>(
+                    "User not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            // Moderator öz hesabını bloklaya bilməz
+            if (user.Id == _currentUser.UserId)
+            {
+                return new BaseResponse<string?>(
+                    "You cannot block your own account.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (user.IsBlocked)
+            {
+                return new BaseResponse<string?>(
+                    "User is already blocked.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            user.IsBlocked = true;
+            user.BlockReason = dto.Reason;
+            user.BlockedAt = DateTime.UtcNow;
+            user.BlockedById = _currentUser.UserId;
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                return new BaseResponse<string?>(
+                    "Failed to block user.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            return new BaseResponse<string?>(
+                "User blocked successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string?>> UnblockUserAsync(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return new BaseResponse<string?>(
+                    "User not found.",
+                    HttpStatusCode.NotFound);
+            }
+            if (user.Id == _currentUser.UserId)
+            {
+                return new BaseResponse<string?>(
+                    "You cannot unblock your own account.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (!user.IsBlocked)
+            {
+                return new BaseResponse<string?>(
+                    "User is not blocked.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            user.IsBlocked = false;
+            user.BlockReason = null;
+            user.BlockedAt = null;
+            user.BlockedById = null;
+
+            var result = await _userManager.UpdateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                return new BaseResponse<string?>(
+                    "Failed to unblock user.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            return new BaseResponse<string?>(
+                "User unblocked successfully.",
+                HttpStatusCode.OK);
+        }
     }
 }

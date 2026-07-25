@@ -1,6 +1,7 @@
 ﻿using Arenio.Application.Abstracts.Extensions;
 using Arenio.Application.Abstracts.Repositories;
 using Arenio.Application.Abstracts.Services;
+using Arenio.Application.DTOs.BookingDtos;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
@@ -442,6 +443,71 @@ namespace Arenio.Persistence.Services
                 stadiums, "Owners stadiums retrieved successfully.",
                 HttpStatusCode.OK);
         }
+        public async Task<BaseResponse<PagedResult<BookingOwnerDto>>> GetMyStadiumBookingsAsync(
+        BookingOwnerFilterDto filter)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrEmpty(userId))
+                return new BaseResponse<PagedResult<BookingOwnerDto>>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+
+            var ownerProfile = await _context.StadiumOwnerProfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.UserId == userId);
+
+            if (ownerProfile == null)
+                return new BaseResponse<PagedResult<BookingOwnerDto>>(
+                    "Owner profile not found",
+                    HttpStatusCode.NotFound);
+
+            var query = _context.Bookings
+                .AsNoTracking()
+                .Include(x => x.User)
+                .Include(x => x.Stadium)
+                .Where(x => x.Stadium.StadiumOwnerProfileId == ownerProfile.Id);
+
+            if (filter.StadiumId.HasValue)
+                query = query.Where(x => x.StadiumId == filter.StadiumId.Value);
+
+            if (filter.Status.HasValue)
+                query = query.Where(x => x.Status == filter.Status.Value);
+
+            if (filter.FromDate.HasValue)
+                query = query.Where(x => x.StartDateTime >= filter.FromDate.Value);
+
+            if (filter.ToDate.HasValue)
+                query = query.Where(x => x.EndDateTime <= filter.ToDate.Value);
+
+            var pagination = new PaginationRequest
+            {
+                PageNumber = filter.PageNumber,
+                PageSize = filter.PageSize
+            };
+
+            var bookings = await query
+                .OrderByDescending(x => x.StartDateTime)
+                .Select(x => new BookingOwnerDto
+                {
+                    BookingId = x.Id,
+                    StadiumId = x.StadiumId,
+                    StadiumName = x.Stadium.Name,
+                    CustomerId = x.UserId,
+                    CustomerName = x.User.FullName,
+                    StartDateTime = x.StartDateTime,
+                    EndDateTime = x.EndDateTime,
+                    TotalPrice = x.TotalPrice,
+                    Status = x.Status
+                })
+                .ToPagedResultAsync(pagination);
+
+            return new BaseResponse<PagedResult<BookingOwnerDto>>(
+                bookings,
+                "Bookings retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+
     }
    
 }

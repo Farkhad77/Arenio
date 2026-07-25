@@ -172,34 +172,37 @@ IOptions<FrontendSettings> frontendSettings)
             var existedEmail = await _userManager.FindByEmailAsync(dto.Email);
             if (existedEmail is null)
             {
-                return new("Email or password is wrong.",  HttpStatusCode.NotFound);
+                return new("Email or password is wrong.", HttpStatusCode.NotFound);
             }
-
 
             if (!existedEmail.EmailConfirmed)
             {
                 return new("Please confirm your email before logging in.", HttpStatusCode.BadRequest);
             }
 
+            if (existedEmail.IsBlocked)
+            {
+                return new(
+                    $"Your account has been blocked. ",
+                    HttpStatusCode.Forbidden);
+            }
 
             var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
             if (!passwordValid)
             {
-                return new("Email or password is wrong.",  HttpStatusCode.BadRequest);
+                return new("Email or password is wrong.", HttpStatusCode.BadRequest);
             }
-
 
             existedEmail.LastLoginDate = DateTime.UtcNow;
             await _userManager.UpdateAsync(existedEmail);
 
             var token = await GenerateTokensAsync(existedEmail);
-            return new BaseResponse<TokenResponse>(
-     token,
-     "Token generated successfully",
-     HttpStatusCode.OK
- );
-        }
 
+            return new BaseResponse<TokenResponse>(
+                token,
+                "Token generated successfully",
+                HttpStatusCode.OK);
+        }
         private async Task<TokenResponse> GenerateTokensAsync(User user)
         {
             var tokenHandler = new JwtSecurityTokenHandler();

@@ -15,7 +15,13 @@ namespace Arenio.Domain.Entities
 
         public string? RefreshToken { get; set; }
         public DateTime? RefreshTokenExpiryDate { get; set; }
+        public bool IsBlocked { get; set; }
 
+        public string? BlockReason { get; set; }
+
+        public DateTime? BlockedAt { get; set; }
+
+        public string? BlockedById { get; set; }
         public ICollection<Booking> Bookings { get; set; }
         public ICollection<OwnerRequest> OwnerRequests { get; set; }
     = new List<OwnerRequest>();

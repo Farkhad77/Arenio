@@ -19,5 +19,20 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(x => x.RefreshToken)
             .HasMaxLength(500);
+        builder.Property(x => x.IsBlocked)
+           .HasDefaultValue(false);
+
+        builder.Property(x => x.BlockReason)
+            .HasMaxLength(500);
+
+        builder.Property(x => x.BlockedAt);
+
+        builder.Property(x => x.BlockedById)
+            .HasMaxLength(450);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(x => x.BlockedById)
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

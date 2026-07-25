@@ -174,7 +174,8 @@ app.UseHttpsRedirection();
 
 app.UseAuthentication();
 app.UseMiddleware<TokenBlacklistMiddleware>();
-app.UseAuthorization();
 
+app.UseAuthorization();
+app.UseMiddleware<UserBlockMiddleware>();
 app.MapControllers();
 app.Run();

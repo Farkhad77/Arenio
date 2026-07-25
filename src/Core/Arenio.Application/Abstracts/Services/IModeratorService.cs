@@ -1,5 +1,6 @@
 ﻿using Arenio.Application.DTOs.RequestDtos;
 using Arenio.Application.DTOs.StadiumDtos;
+using Arenio.Application.DTOs.UserDtos;
 using Arenio.Application.Settings;
 using System;
 using System.Collections.Generic;
@@ -27,9 +28,13 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string>> RejectOwnerRequest(
             Guid requestId,
             RequestRejectDto dto);
+       
+        Task<BaseResponse<string?>> BlockUserAsync(string userId, UserBlockDto dto);
 
+        Task<BaseResponse<string?>> UnblockUserAsync(string userId);
+        
         #endregion
 
-      
+
     }
 }

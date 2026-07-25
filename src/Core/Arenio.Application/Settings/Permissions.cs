@@ -31,12 +31,16 @@ namespace Arenio.Application.Settings
             public const string ResetPassword = "User.ResetPassword";
             public const string GetAll = "User.GetAll";
             public const string GetById = "User.GetById";
+            public const string Block = "User.Block";
+            public const string UnBlock = "User.UnBlock";
             public static List<string> All = new()
             {
                 Create,
                 ResetPassword,
                 GetAll,
-                GetById
+                GetById,
+                Block
+                ,UnBlock
             };
         }
         public static class Stadium

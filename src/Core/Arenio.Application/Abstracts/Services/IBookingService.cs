@@ -31,5 +31,6 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<List<BookingAvailableSlotsDto>>> GetAvailableSlotsAsync(
     Guid stadiumId,
     DateOnly date);
+     
     }
 }

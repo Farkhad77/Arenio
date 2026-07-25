@@ -1,4 +1,5 @@
-﻿using Arenio.Application.DTOs.StadiumDtos;
+﻿using Arenio.Application.DTOs.BookingDtos;
+using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using System;
 using System.Collections.Generic;
@@ -22,5 +23,7 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<StadiumGetByIdDto?>> GetById(Guid stadiumId);
         Task<BaseResponse<List<StadiumViewDetailDto>>> GetByUserId(string userId);
         Task<BaseResponse<List<StadiumViewDetailDto>>> GetMyStadiums();
+        Task<BaseResponse<PagedResult<BookingOwnerDto>>> GetMyStadiumBookingsAsync(
+ BookingOwnerFilterDto filter);
     }
 }
