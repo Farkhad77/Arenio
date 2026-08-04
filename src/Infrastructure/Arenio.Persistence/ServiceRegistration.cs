@@ -39,6 +39,7 @@ namespace Arenio.Persistence
             services.AddScoped<IOwnerRequestService, OwnerRequestService>();
             services.AddScoped<IModeratorService,ModeratorService>();
             services.AddScoped<IElasticSearchService, ElasticSearchService>();
+            services.AddScoped<IReviewService, ReviewService>();
             #endregion
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
             services.AddHostedService<OutboxProcessor>();

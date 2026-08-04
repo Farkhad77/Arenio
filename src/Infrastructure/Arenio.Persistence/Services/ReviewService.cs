@@ -7,13 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace Arenio.Persistence.Services
 {
-    public  class ReviewService
+    public  class ReviewService : IReviewService
     {
         private readonly IReviewRepository _reviewRepository;
         private readonly IStadiumRepository _stadiumRepository;
@@ -180,6 +181,65 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<string?>(
                 null,
                 "Review deleted successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<ReviewViewDto>>> GetAllByStadiumIdAsync(
+    Guid stadiumId,
+    CancellationToken cancellationToken)
+        {
+            var reviews = await _reviewRepository
+                .GetByFiltered(
+                    x => x.StadiumId == stadiumId,
+                    include: new Expression<Func<Review, object>>[]
+                    {
+                x => x.User
+                    })
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new ReviewViewDto
+                {
+                    Id = x.Id,
+                    Rating = x.Rating,
+                    Comment = x.Comment,
+                    StadiumId = x.StadiumId,
+                    UserId = x.UserId,
+                    UserName = x.User.UserName!,
+                    CreatedAt = x.CreatedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            return new BaseResponse<List<ReviewViewDto>>(
+                reviews,
+                "Reviews retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<ReviewViewDto>>> GetByUserIdAsync(
+    string userId,
+    CancellationToken cancellationToken)
+        {
+            var reviews = await _reviewRepository
+                .GetByFiltered(
+                    x => x.UserId == userId,
+                    include: new Expression<Func<Review, object>>[]
+                    {
+                x => x.User,
+                x => x.Stadium
+                    })
+                .OrderByDescending(x => x.CreatedAt)
+                .Select(x => new ReviewViewDto
+                {
+                    Id = x.Id,
+                    Rating = x.Rating,
+                    Comment = x.Comment,
+                    StadiumId = x.StadiumId,
+                    UserId = x.UserId,
+                    UserName = x.User.UserName!,
+                    CreatedAt = x.CreatedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            return new BaseResponse<List<ReviewViewDto>>(
+                reviews,
+                "Reviews retrieved successfully.",
                 HttpStatusCode.OK);
         }
         private async Task UpdateStadiumRatingAsync(
