@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.RequestDtos
 {
-    public class RequestViewOwnerDto
+    public record class RequestViewOwnerDto
     {
         public Guid Id { get; set; }
 

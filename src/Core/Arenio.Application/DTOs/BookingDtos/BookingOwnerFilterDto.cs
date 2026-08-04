@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public class BookingOwnerFilterDto
+    public record class BookingOwnerFilterDto
     {
         public BookingStatus? Status { get; set; }
 

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.RequestDtos
 {
-    public class RequestRejectDto
+    public record class RequestRejectDto
     {
         public string Reason { get; set; } = default!;
     }

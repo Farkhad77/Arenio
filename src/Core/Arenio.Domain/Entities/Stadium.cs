@@ -31,8 +31,10 @@ namespace Arenio.Domain.Entities
         public int MinBookingMinutes { get; set; } 
         public int MaxBookingMinutes { get; set; }
         public bool IsActive { get; set; }
+        public decimal AverageRating { get; set; } = 0; // Məs: 4.5
+        public int TotalReviews { get; set; } = 0;
 
-
+        public ICollection<Review> Reviews { get; set; } = new List<Review>();
         public StadiumVerificationStatus VerificationStatus { get; set; }
         
 

@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.EmailDtos
 {
-    public class EmailOtpCacheDto
+    public record class EmailOtpCacheDto
     {
         public string Code { get; set; } = default!;
         public int Attempts { get; set; }

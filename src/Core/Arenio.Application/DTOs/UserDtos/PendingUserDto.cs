@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.UserDtos
 {
-    public class PendingUserDto
+    public record class PendingUserDto
     {
         public string Email { get; set; }
         public string Password { get; set; }

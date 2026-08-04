@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public class BookingAvailableSlotsDto
+    public record class BookingAvailableSlotsDto
     {
         public DateTime StartTime { get; set; }
 

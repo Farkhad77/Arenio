@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.RequestDtos
 {
-    public class RequestCreateOwnerDto
+    public record class RequestCreateOwnerDto
     {
         public string? Message { get; set; }
     }

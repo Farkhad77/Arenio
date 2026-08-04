@@ -7,10 +7,9 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.StadiumDtos
 {
-    public class StadionPendingDto
+    public record class StadionPendingDto
     {
-        public class PendingStadiumDto
-        {
+      
             public Guid Id { get; set; }
 
             public string Name { get; set; }
@@ -22,6 +21,6 @@ namespace Arenio.Application.DTOs.StadiumDtos
             public DateTime CreatedAt { get; set; }
 
             public StadiumVerificationStatus VerifyStatus { get; set; }
-        }
+        
     }
 }

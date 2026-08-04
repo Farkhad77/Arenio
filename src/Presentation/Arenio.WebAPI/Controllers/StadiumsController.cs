@@ -19,7 +19,7 @@ namespace Arenio.WebAPI.Controllers
             _stadiumService = stadiumService;
         }
         [Authorize(Policy = Permissions.Stadium.Create)]
-        [HttpPost]
+        [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] StadiumCreateDto dto)
         {
             var result = await _stadiumService.CreateStadium(dto);
@@ -27,7 +27,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [Authorize(Policy = Permissions.Stadium.Update)]
-        [HttpPut]
+        [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] StadiumUpdateDto dto)
         {
             var result = await _stadiumService.UpdateStadiumAsync(dto);
@@ -35,7 +35,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [Authorize(Policy = Permissions.Stadium.Delete)]
-        [HttpDelete]
+        [HttpDelete("delete")]
         public async Task<IActionResult> Delete([FromBody] StadiumDeleteDto dto)
         {
             var result = await _stadiumService.DeleteStadium(dto);
@@ -66,7 +66,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         
-        [HttpGet]
+        [HttpGet("View")]
         public async Task<IActionResult> View(
             [FromQuery] PaginationRequest request,
             CancellationToken cancellationToken)

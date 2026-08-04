@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public class BookingDeletedEventDto
+    public record class BookingDeletedEventDto
     {
         public Guid BookingId { get; set; }
         public string Email { get; set; } = default!;
