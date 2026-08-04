@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.StadiumDtos
 {
-    public class StadiumGetByIdDto
+    public record class StadiumGetByIdDto
     {
         public string StadiumOwnerProfileId { get; set; }
         public string Name { get; set; }

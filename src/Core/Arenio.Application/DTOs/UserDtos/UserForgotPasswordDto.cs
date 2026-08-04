@@ -8,7 +8,7 @@ namespace Arenio.Application.DTOs.UserDtos
 {
     using System.ComponentModel.DataAnnotations;
 
-    public class ForgotPasswordDto
+    public record class ForgotPasswordDto
     {
         [Required]
         [EmailAddress]

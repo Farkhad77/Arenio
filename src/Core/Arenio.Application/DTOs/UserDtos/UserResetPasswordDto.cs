@@ -8,7 +8,7 @@ namespace Arenio.Application.DTOs.UserDtos
 {
     using System.ComponentModel.DataAnnotations;
 
-    public class ResetPasswordDto
+    public record class ResetPasswordDto
     {
         [Required]
         public string UserId { get; set; } = string.Empty;

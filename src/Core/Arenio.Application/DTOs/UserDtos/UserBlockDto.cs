@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.UserDtos
 {
-    public  class UserBlockDto
+    public record class UserBlockDto
     {
         public string Reason { get; set; } = default!;
     }

@@ -66,7 +66,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         
-        [HttpGet]
+        [HttpGet("View")]
         public async Task<IActionResult> View(
             [FromQuery] PaginationRequest request,
             CancellationToken cancellationToken)

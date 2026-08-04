@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public class BookingRejectDto
+    public record class BookingRejectDto
     {
         public string RejectReason { get; set; }
     }

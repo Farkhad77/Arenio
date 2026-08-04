@@ -89,5 +89,11 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
             .WithOne(x => x.Stadium)
             .HasForeignKey(x => x.StadiumId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(s => s.AverageRating)
+            .HasColumnType("decimal(3,2)") 
+            .HasDefaultValue(0.0);
+
+        builder.Property(s => s.TotalReviews)
+            .HasDefaultValue(0);
     }
 }

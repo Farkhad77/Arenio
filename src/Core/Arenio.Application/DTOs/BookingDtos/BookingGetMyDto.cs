@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public class BookingGetMyDto
+    public record class BookingGetMyDto
     {
        
         public Guid StadiumId { get; set; }
