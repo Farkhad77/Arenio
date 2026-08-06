@@ -49,6 +49,8 @@ namespace Arenio.Domain.Entities
         public StadiumOwnerProfile StadiumOwnerProfile { get; set; }
 
         public ICollection<Booking> Bookings { get; set; }
+        public ICollection<StadiumImage> Images { get; set; }
+    = new List<StadiumImage>();
     }
 }
 
