@@ -156,6 +156,8 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.Configure<FrontendSettings>(
     builder.Configuration.GetSection("FrontendSettings"));
+builder.Services.Configure<StorageSettings>(
+    builder.Configuration.GetSection("StorageSettings"));
 builder.Services.RegisterService();
 
 var app = builder.Build();

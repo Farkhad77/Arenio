@@ -321,6 +321,43 @@ namespace Arenio.Persistence.Migrations
                     b.ToTable("Stadiums");
                 });
 
+            modelBuilder.Entity("Arenio.Domain.Entities.StadiumImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsMain")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("Order")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid>("StadiumId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StadiumId");
+
+                    b.ToTable("StadiumImages");
+                });
+
             modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
                 {
                     b.Property<string>("Id")
@@ -660,6 +697,17 @@ namespace Arenio.Persistence.Migrations
                     b.Navigation("StadiumOwnerProfile");
                 });
 
+            modelBuilder.Entity("Arenio.Domain.Entities.StadiumImage", b =>
+                {
+                    b.HasOne("Arenio.Domain.Entities.Stadium", "Stadium")
+                        .WithMany("Images")
+                        .HasForeignKey("StadiumId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Stadium");
+                });
+
             modelBuilder.Entity("Arenio.Domain.Entities.StadiumOwnerProfile", b =>
                 {
                     b.HasOne("Arenio.Domain.Entities.User", "User")
@@ -739,6 +787,8 @@ namespace Arenio.Persistence.Migrations
             modelBuilder.Entity("Arenio.Domain.Entities.Stadium", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("Images");
 
                     b.Navigation("Reviews");
                 });

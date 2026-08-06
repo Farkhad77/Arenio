@@ -95,5 +95,6 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
 
         builder.Property(s => s.TotalReviews)
             .HasDefaultValue(0);
+       
     }
 }

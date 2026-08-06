@@ -1,6 +1,7 @@
 ﻿using Arenio.Application.Abstracts.Rabbit;
 using Arenio.Application.Abstracts.Repositories;
 using Arenio.Application.Abstracts.Services;
+using Arenio.Persistence.Abstracts;
 using Arenio.Persistence.BackgroundJobs;
 using Arenio.Persistence.Rabbit;
 using Arenio.Persistence.Repositories;
@@ -22,6 +23,8 @@ namespace Arenio.Persistence
            
            services.AddScoped<IStadiumRepository, StadiumRepository>();
            services.AddScoped<IBookingRepository, BookingRepository>();
+            services.AddScoped<IStadiumImageRepository, StadiumImageRepository>();
+            services.AddScoped<IReviewRepository, ReviewRepository>();
 
             #endregion
             #region Services
@@ -40,6 +43,11 @@ namespace Arenio.Persistence
             services.AddScoped<IModeratorService,ModeratorService>();
             services.AddScoped<IElasticSearchService, ElasticSearchService>();
             services.AddScoped<IReviewService, ReviewService>();
+            services.AddScoped<IImageValidator, ImageValidator>();
+
+            services.AddScoped<IFileService, FileService>();
+
+
             #endregion
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
             services.AddHostedService<OutboxProcessor>();
