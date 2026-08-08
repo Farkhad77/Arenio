@@ -1,5 +1,6 @@
 ﻿using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
+using Arenio.Application.DTOs.StadiumBlockedSlotDtos;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Microsoft.AspNetCore.Authorization;
@@ -103,6 +104,51 @@ namespace Arenio.WebAPI.Controllers
         {
             var response = await _stadiumService.GetMyStadiumBookingsAsync(filter);
             return StatusCode((int)response.StatusCode, response);
+        }
+
+        [Authorize(Roles = "Owner")]
+        [HttpPost("stadiums/{stadiumId:guid}/blocked-slots")]
+        public async Task<IActionResult> BlockTime(
+       Guid stadiumId,
+       [FromBody] StadiumBlockedSlotCreateDto dto,
+       CancellationToken cancellationToken)
+        {
+            var response = await _stadiumService.BlockTimeAsync(
+                stadiumId,
+                dto,
+                cancellationToken);
+
+            return StatusCode(
+                (int)response.StatusCode,
+                response);
+        }
+        [Authorize(Roles = "Owner")]
+        [HttpGet("stadiums/{stadiumId:guid}/blocked-slots")]
+        public async Task<IActionResult> GetBlockedSlots(
+            Guid stadiumId,
+            CancellationToken cancellationToken)
+        {
+            var response = await _stadiumService.GetBlockedSlotsAsync(
+                stadiumId,
+                cancellationToken);
+
+            return StatusCode(
+                (int)response.StatusCode,
+                response);
+        }
+        [Authorize(Roles = "Owner")]
+        [HttpDelete("blocked-slots/{blockedSlotId:guid}")]
+        public async Task<IActionResult> Unblock(
+            Guid blockedSlotId,
+            CancellationToken cancellationToken)
+        {
+            var response = await _stadiumService.UnblockAsync(
+                blockedSlotId,
+                cancellationToken);
+
+            return StatusCode(
+                (int)response.StatusCode,
+                response);
         }
 
     }

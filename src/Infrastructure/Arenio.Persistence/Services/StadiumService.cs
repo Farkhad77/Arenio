@@ -2,6 +2,7 @@
 using Arenio.Application.Abstracts.Repositories;
 using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
+using Arenio.Application.DTOs.StadiumBlockedSlotDtos;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
@@ -24,16 +25,25 @@ namespace Arenio.Persistence.Services
         private readonly IStadiumRepository _stadiumRepository;
         private readonly IRedisCacheService _redisCacheService;
         private readonly IElasticSearchService _elasticSearchService;
+        private readonly IRepository<StadiumBlockedSlot> _blockedSlotRepository;
+        private readonly IRepository<Booking> _bookingRepository;
+       
         public StadiumService(
             ArenioDbContext context,
-            ICurrentUserService currentUser, IStadiumRepository stadiumRepository,
-        IRedisCacheService redisCacheService, IElasticSearchService elasticSearchService)
+            ICurrentUserService currentUser,
+            IStadiumRepository stadiumRepository,
+        IRedisCacheService redisCacheService,
+        IElasticSearchService elasticSearchService,
+        IRepository<Booking> _bookingRepository, 
+        IRepository<StadiumBlockedSlot> _blockedSlotRepository)
         {
             _context = context;
             _currentUser = currentUser;
             _stadiumRepository = stadiumRepository;
             _redisCacheService = redisCacheService;
             _elasticSearchService = elasticSearchService;
+            _bookingRepository = _bookingRepository;
+            this._blockedSlotRepository = _blockedSlotRepository;
         }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
         {
@@ -505,6 +515,198 @@ namespace Arenio.Persistence.Services
             return new BaseResponse<PagedResult<BookingOwnerDto>>(
                 bookings,
                 "Bookings retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+
+
+        public async Task<BaseResponse<StadiumBlockedSlotDto>> BlockTimeAsync(
+    Guid stadiumId,
+    StadiumBlockedSlotCreateDto dto,
+    CancellationToken cancellationToken = default)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            // Date validation
+            if (dto.StartTime >= dto.EndTime)
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "Start time must be earlier than end time.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // Keçmişə block qoyulmasın
+            if (dto.StartTime <= DateTime.UtcNow)
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "You cannot block a time in the past.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // Stadionun bu owner-ə aid olduğunu yoxla
+            var stadium = await _stadiumRepository
+                .GetByFiltered(
+                    x => x.Id == stadiumId
+                         && x.StadiumOwnerProfile.UserId == userId,
+                    isTracking: false)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (stadium is null)
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "Stadium not found or you are not the owner.",
+                    HttpStatusCode.NotFound);
+            }
+
+            // Mövcud booking ilə conflict
+            var hasBooking = await _bookingRepository
+                .GetByFiltered(
+                    x => x.StadiumId == stadiumId
+                         && x.StartDateTime < dto.EndTime
+                         && x.EndDateTime > dto.StartTime
+                         && x.Status != BookingStatus.Cancelled,
+                    isTracking: false)
+                .AnyAsync(cancellationToken);
+
+            if (hasBooking)
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "This time overlaps with an existing booking.",
+                    HttpStatusCode.Conflict);
+            }
+
+            // Mövcud blocked slot ilə conflict
+            var hasBlockedSlot = await _blockedSlotRepository
+                .GetByFiltered(
+                    x => x.StadiumId == stadiumId
+                         && x.StartTime < dto.EndTime
+                         && x.EndTime > dto.StartTime,
+                    isTracking: false)
+                .AnyAsync(cancellationToken);
+
+            if (hasBlockedSlot)
+            {
+                return new BaseResponse<StadiumBlockedSlotDto>(
+                    "This time is already blocked.",
+                    HttpStatusCode.Conflict);
+            }
+
+            var blockedSlot = new StadiumBlockedSlot
+            {
+                Id = Guid.NewGuid(),
+                StadiumId = stadiumId,
+                StartTime = dto.StartTime,
+                EndTime = dto.EndTime,
+                Reason = dto.Reason,
+                CreatedByUserId = userId
+            };
+
+            await _blockedSlotRepository.AddAsync(blockedSlot);
+
+            await _blockedSlotRepository.SaveChangeAsync();
+
+            var result = new StadiumBlockedSlotDto
+            {
+                Id = blockedSlot.Id,
+                StadiumId = blockedSlot.StadiumId,
+                StartTime = blockedSlot.StartTime,
+                EndTime = blockedSlot.EndTime,
+                Reason = blockedSlot.Reason
+            };
+
+            return new BaseResponse<StadiumBlockedSlotDto>(
+                result,
+                "Stadium time blocked successfully.",
+                HttpStatusCode.Created);
+        }
+
+        public async Task<BaseResponse<List<StadiumBlockedSlotDto>>> GetBlockedSlotsAsync(
+    Guid stadiumId,
+    CancellationToken cancellationToken = default)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new BaseResponse<List<StadiumBlockedSlotDto>>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            // Stadion həqiqətən owner-ə aiddir?
+            var stadiumExists = await _stadiumRepository
+                .GetByFiltered(
+                    x => x.Id == stadiumId
+                         && x.StadiumOwnerProfile.UserId == userId,
+                    isTracking: false)
+                .AnyAsync(cancellationToken);
+
+            if (!stadiumExists)
+            {
+                return new BaseResponse<List<StadiumBlockedSlotDto>>(
+                    "Stadium not found or you are not the owner.",
+                    HttpStatusCode.NotFound);
+            }
+
+            var slots = await _blockedSlotRepository
+                .GetByFiltered(
+                    x => x.StadiumId == stadiumId,
+                    isTracking: false)
+                .OrderBy(x => x.StartTime)
+                .Select(x => new StadiumBlockedSlotDto
+                {
+                    Id = x.Id,
+                    StadiumId = x.StadiumId,
+                    StartTime = x.StartTime,
+                    EndTime = x.EndTime,
+                    Reason = x.Reason
+                })
+                .ToListAsync(cancellationToken);
+
+            return new BaseResponse<List<StadiumBlockedSlotDto>>(
+                slots,
+                "Blocked slots retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<string>> UnblockAsync(
+    Guid blockedSlotId,
+    CancellationToken cancellationToken = default)
+        {
+            var userId = _currentUser.UserId;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return new BaseResponse<string>(
+                    "Unauthorized",
+                    HttpStatusCode.Unauthorized);
+            }
+
+            var blockedSlot = await _blockedSlotRepository
+                .GetByFiltered(
+                    x => x.Id == blockedSlotId
+                         && x.CreatedByUserId == userId,
+                    isTracking: true)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (blockedSlot is null)
+            {
+                return new BaseResponse<string>(
+                    "Blocked slot not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            _blockedSlotRepository.Delete(blockedSlot);
+
+            await _blockedSlotRepository.SaveChangeAsync();
+
+            return new BaseResponse<string>(
+                "Stadium time unblocked successfully.",
                 HttpStatusCode.OK);
         }
 

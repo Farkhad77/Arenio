@@ -51,6 +51,8 @@ namespace Arenio.Domain.Entities
         public ICollection<Booking> Bookings { get; set; }
         public ICollection<StadiumImage> Images { get; set; }
     = new List<StadiumImage>();
+        public ICollection<StadiumBlockedSlot> BlockedSlots { get; set; }
+    = new List<StadiumBlockedSlot>();
     }
 }
 
