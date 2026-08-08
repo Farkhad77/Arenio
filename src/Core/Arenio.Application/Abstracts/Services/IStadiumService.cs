@@ -1,4 +1,5 @@
 ﻿using Arenio.Application.DTOs.BookingDtos;
+using Arenio.Application.DTOs.StadiumBlockedSlotDtos;
 using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using System;
@@ -25,5 +26,17 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<List<StadiumViewDetailDto>>> GetMyStadiums();
         Task<BaseResponse<PagedResult<BookingOwnerDto>>> GetMyStadiumBookingsAsync(
  BookingOwnerFilterDto filter);
+        Task<BaseResponse<StadiumBlockedSlotDto>> BlockTimeAsync(
+     Guid stadiumId,
+     StadiumBlockedSlotCreateDto dto,
+     CancellationToken cancellationToken = default);
+
+        Task<BaseResponse<List<StadiumBlockedSlotDto>>> GetBlockedSlotsAsync(
+            Guid stadiumId,
+            CancellationToken cancellationToken = default);
+
+        Task<BaseResponse<string>> UnblockAsync(
+            Guid blockedSlotId,
+            CancellationToken cancellationToken = default);
     }
 }

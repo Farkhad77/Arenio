@@ -95,6 +95,10 @@ public class StadiumConfiguration : IEntityTypeConfiguration<Stadium>
 
         builder.Property(s => s.TotalReviews)
             .HasDefaultValue(0);
-       
+        builder.HasMany(x => x.BlockedSlots)
+    .WithOne(x => x.Stadium)
+    .HasForeignKey(x => x.StadiumId)
+    .OnDelete(DeleteBehavior.NoAction);
+
     }
 }
