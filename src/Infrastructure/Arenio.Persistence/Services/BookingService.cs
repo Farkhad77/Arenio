@@ -52,7 +52,22 @@ namespace Arenio.Persistence.Services
     if (string.IsNullOrEmpty(userId))
         return new BaseResponse<string?>("Unauthorized", HttpStatusCode.Unauthorized);
 
-    var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
+
+            // Stadium yoxlanışı
+            var stadium = await _context.Stadiums
+                .FirstOrDefaultAsync(x => x.Id == dto.StadiumId);
+
+            if (stadium == null)
+                return new BaseResponse<string?>(
+                    "Stadium not found",
+                    HttpStatusCode.NotFound);
+
+            if (!stadium.IsActive)
+                return new BaseResponse<string?>(
+                    "Stadium is not active",
+                    HttpStatusCode.BadRequest);
+
+            var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
     var lockKey = $"lock:stadium:{dto.StadiumId}:{dto.StartDateTime:yyyyMMddHHmm}";
 
     var locked = await _lockService.AcquireLockAsync(lockKey, TimeSpan.FromSeconds(10));
