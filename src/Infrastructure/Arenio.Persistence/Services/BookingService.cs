@@ -472,6 +472,55 @@ namespace Arenio.Persistence.Services
                 "Available slots",
                 HttpStatusCode.OK);
         }
-        
+        public async Task<BaseResponse<BookingPreviewDto>> PreviewAsync(
+    BookingPreviewRequestDto dto)
+        {
+            var stadium = await _context.Stadiums
+                .FirstOrDefaultAsync(x => x.Id == dto.StadiumId);
+
+            if (stadium == null)
+            {
+                return new BaseResponse<BookingPreviewDto>(
+                    "Stadium not found",
+                    HttpStatusCode.NotFound);
+            }
+
+            var end = dto.StartDateTime
+                .AddMinutes(dto.DurationMinutes);
+
+            var availableResponse = await _availability.IsAvailableAsync(
+                dto.StadiumId,
+                dto.StartDateTime,
+                end);
+
+            if (!availableResponse.Success || availableResponse.Data == false)
+            {
+                return new BaseResponse<BookingPreviewDto>(
+                    "Selected time is not available",
+                    HttpStatusCode.Conflict);
+            }
+
+            var price = await _pricing.CalculateAsync(
+                dto.StadiumId,
+                dto.StartDateTime,
+                end);
+
+            var result = new BookingPreviewDto
+            {
+                StadiumId = stadium.Id,
+                StadiumName = stadium.Name,
+                StartDateTime = dto.StartDateTime,
+                EndDateTime = end,
+                DurationMinutes = dto.DurationMinutes,
+                PricePerHour = stadium.PricePerHour,
+                TotalPrice = price,
+                IsAvailable = true
+            };
+            return new BaseResponse<BookingPreviewDto>(
+                result,
+                "Preview calculated successfully",
+                HttpStatusCode.OK);
+        }
+
     }
 }

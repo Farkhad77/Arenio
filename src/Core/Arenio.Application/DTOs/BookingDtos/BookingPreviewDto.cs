@@ -6,13 +6,23 @@ using System.Threading.Tasks;
 
 namespace Arenio.Application.DTOs.BookingDtos
 {
-    public record class BookingPreviewDto
+    public record BookingPreviewDto
     {
-        public DateTime StartDateTime { get; set; }
-        public DateTime EndDateTime { get; set; }
+        public Guid StadiumId { get; init; }
 
-        public bool IsAvailable { get; set; }
-        public decimal EstimatedPrice { get; set; }
+        public string StadiumName { get; init; } = null!;
+
+        public DateTime StartDateTime { get; init; }
+
+        public DateTime EndDateTime { get; init; }
+
+        public int DurationMinutes { get; init; }
+
+        public decimal PricePerHour { get; init; }
+
+        public decimal TotalPrice { get; init; }
+
+        public bool IsAvailable { get; init; }
     }
 }
 
