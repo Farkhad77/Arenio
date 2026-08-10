@@ -112,6 +112,18 @@ namespace Arenio.WebAPI.Controllers
 
             return StatusCode((int)result.StatusCode, result);
         }
+        [Authorize]
+        [HttpPost("preview")]
+        public async Task<IActionResult> Preview(
+    [FromBody] BookingPreviewRequestDto dto)
+        {
+            var response = await _bookingService
+                .PreviewAsync(dto);
+
+            return StatusCode(
+                (int)response.StatusCode,
+                response);
+        }
     }
 }
 
