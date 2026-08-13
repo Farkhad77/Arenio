@@ -17,11 +17,33 @@ using Elastic.Clients.Elasticsearch;
 using Arenio.Persistence.ElasticSearch;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using FluentValidation;
+using Arenio.Application.Validations.BookingValidations;
+using Arenio.WebAPI.Filters;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    // Bütün action argument-ləri üçün FluentValidation-ı avtomatik işə salır
+    options.Filters.Add<ValidationFilter>();
+});
+
+// FluentValidation validator-larını qeydiyyatdan keçir (Application assembly)
+builder.Services.AddValidatorsFromAssemblyContaining<BookingCreateDtoValidator>();
+
+// CORS (production-da AllowAnyOrigin əvəzinə konkret frontend domenini qeyd et)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("DefaultCors", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -105,7 +127,8 @@ builder.Services.AddAuthentication(options =>
             IssuerSigningKey = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(jwtSettings.SecretKey))
         };
     });
-var redis = ConnectionMultiplexer.Connect("localhost:6379");
+var redisConnectionString = builder.Configuration.GetConnectionString("Redis") ?? "localhost:6379";
+var redis = ConnectionMultiplexer.Connect(redisConnectionString);
 builder.Services.AddSingleton<IConnectionMultiplexer>(redis);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient();
@@ -171,8 +194,13 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+// Global exception handling – pipeline-ın ən başında olmalıdır
+app.UseMiddleware<ExceptionHandlingMiddleware>();
+
 app.UseRateLimiter();
 app.UseHttpsRedirection();
+
+app.UseCors("DefaultCors");
 
 app.UseAuthentication();
 app.UseMiddleware<TokenBlacklistMiddleware>();

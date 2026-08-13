@@ -67,12 +67,42 @@ namespace Arenio.Persistence.Services
                     "Stadium is not active",
                     HttpStatusCode.BadRequest);
 
+            // Müddət yoxlaması (validator işləmirsə belə servis səviyyəsində qorunmalıdır)
+            if (dto.DurationMinutes <= 0)
+                return new BaseResponse<string?>(
+                    "Invalid booking duration.",
+                    HttpStatusCode.BadRequest);
+
+            if (dto.DurationMinutes < stadium.MinBookingMinutes ||
+                (stadium.MaxBookingMinutes > 0 && dto.DurationMinutes > stadium.MaxBookingMinutes))
+                return new BaseResponse<string?>(
+                    $"Booking duration must be between {stadium.MinBookingMinutes} and {stadium.MaxBookingMinutes} minutes.",
+                    HttpStatusCode.BadRequest);
+
+            // Keçmiş tarixə booking olmaz
+            if (dto.StartDateTime <= DateTime.UtcNow)
+                return new BaseResponse<string?>(
+                    "Booking cannot be created in the past.",
+                    HttpStatusCode.BadRequest);
+
             var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
+
+            // Stadionun açıq/bağlı saatları daxilində olmalıdır
+            var startTimeOfDay = TimeOnly.FromDateTime(dto.StartDateTime);
+            var endTimeOfDay = TimeOnly.FromDateTime(end);
+
+            if (endTimeOfDay <= startTimeOfDay ||
+                startTimeOfDay < stadium.OpenTime ||
+                endTimeOfDay > stadium.CloseTime)
+                return new BaseResponse<string?>(
+                    "Booking time is outside the stadium's working hours.",
+                    HttpStatusCode.BadRequest);
+
     var lockKey = $"lock:stadium:{dto.StadiumId}:{dto.StartDateTime:yyyyMMddHHmm}";
 
-    var locked = await _lockService.AcquireLockAsync(lockKey, TimeSpan.FromSeconds(10));
+    var lockToken = await _lockService.AcquireLockAsync(lockKey, TimeSpan.FromSeconds(30));
 
-    if (!locked)
+    if (lockToken is null)
         return new BaseResponse<string?>("Slot is busy", HttpStatusCode.Conflict);
 
     try
@@ -119,11 +149,11 @@ namespace Arenio.Persistence.Services
     }
     finally
     {
-        await _lockService.ReleaseLockAsync(lockKey);
+        await _lockService.ReleaseLockAsync(lockKey, lockToken!);
     }
 }
 
-        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id) //oz bookingi otmena elemek 
+        public async Task<BaseResponse<bool>> CancelBookingAsync(Guid id) //oz bookingi otmena elemek
         {
             var userId = _currentUser.UserId;
 
@@ -444,6 +474,18 @@ namespace Arenio.Persistence.Services
                     x.StartDateTime.Date == date.ToDateTime(TimeOnly.MinValue).Date)
                 .ToListAsync();
 
+            // Owner tərəfindən bloklanmış slot-lar da "boş deyil" sayılmalıdır
+            var dayStart = date.ToDateTime(TimeOnly.MinValue);
+            var dayEnd = date.ToDateTime(TimeOnly.MaxValue);
+
+            var blockedSlots = await _context.StadiumBlockedSlots
+                .AsNoTracking()
+                .Where(x =>
+                    x.StadiumId == stadiumId &&
+                    x.StartTime < dayEnd &&
+                    x.EndTime > dayStart)
+                .ToListAsync();
+
             var slots = new List<BookingAvailableSlotsDto>();
 
             var current = date.ToDateTime(stadium.OpenTime);
@@ -455,7 +497,10 @@ namespace Arenio.Persistence.Services
 
                 var hasConflict = bookings.Any(x =>
                     x.StartDateTime < end &&
-                    x.EndDateTime > current);
+                    x.EndDateTime > current)
+                    || blockedSlots.Any(x =>
+                    x.StartTime < end &&
+                    x.EndTime > current);
 
                 slots.Add(new BookingAvailableSlotsDto
                 {

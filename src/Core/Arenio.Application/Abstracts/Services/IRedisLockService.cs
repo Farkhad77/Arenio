@@ -8,7 +8,10 @@ namespace Arenio.Application.Abstracts.Services
 {
     public interface IRedisLockService
     {
-        Task<bool> AcquireLockAsync(string key, TimeSpan expiry);
-        Task ReleaseLockAsync(string key);
+        // Uğurlu olduqda lock token qaytarır, əks halda null
+        Task<string?> AcquireLockAsync(string key, TimeSpan expiry);
+
+        // Yalnız token uyğun gələrsə lock-u açır (başqasının lock-unu silmir)
+        Task ReleaseLockAsync(string key, string token);
     }
 }

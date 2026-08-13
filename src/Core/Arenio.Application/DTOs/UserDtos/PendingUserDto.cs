@@ -8,10 +8,13 @@ namespace Arenio.Application.DTOs.UserDtos
 {
     public record class PendingUserDto
     {
-        public string Email { get; set; }
-        public string Password { get; set; }
-        public string FullName { get; set; }
-        public string PhoneNumber { get; set; }
-      
+        public string FullName { get; set; } = null!;
+
+        public string Email { get; set; } = null!;
+
+        public string PhoneNumber { get; set; } = null!;
+
+        public string PasswordHash { get; set; } = null!;
+
     }
 }

@@ -19,6 +19,7 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string?>> ForgotPasswordAsync(ForgotPasswordDto dto);
 
         Task<BaseResponse<string?>> ResetPasswordAsync(ResetPasswordDto dto);
-       
+        Task<BaseResponse<TokenResponse>> ConfirmRegisterOtpAsync(
+        UserConfirmRegisterOtpDto dto);
     }
 }

@@ -39,14 +39,15 @@ namespace Arenio.Persistence.Services
         private readonly IForgotPasswordRateLimiterService _forgotPasswordRateLimiterService;
         private readonly IEmailService _emailService;
         private readonly FrontendSettings _frontendSettings;
-        
+        private readonly IPasswordHasher<User> _passwordHasher;
+
         public UserService(UserManager<User> userManager, SignInManager<User> signInManager,
             IOptions<JWTSettings> jwtSetting,
             RoleManager<IdentityRole> roleManager, IRoleService roleService,
             ArenioDbContext context,
             IOtpService otpService, IConnectionMultiplexer redisConnection, 
             IForgotPasswordRateLimiterService forgotPasswordRateLimiterService, IEmailService emailService,
-IOptions<FrontendSettings> frontendSettings)
+IOptions<FrontendSettings> frontendSettings, IPasswordHasher<User> passwordHasher)
             
             
         {
@@ -62,9 +63,14 @@ IOptions<FrontendSettings> frontendSettings)
             _forgotPasswordRateLimiterService = forgotPasswordRateLimiterService;
             _emailService = emailService;
             _frontendSettings = frontendSettings.Value;
+            _passwordHasher = passwordHasher;
         }
         public async Task<BaseResponse<PagedResult<UserDto>>> GetAllAsync(int pageNumber = 1, int pageSize = 10)
         {
+            if (pageNumber < 1) pageNumber = 1;
+            if (pageSize < 1) pageSize = 10;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _userManager.Users;
 
             var totalRecords = await query.CountAsync();
@@ -131,39 +137,165 @@ IOptions<FrontendSettings> frontendSettings)
 
         public async Task<BaseResponse<string>> RegisterAsync(UserRegisterDto dto)
         {
+            var email = dto.Email.Trim().ToLowerInvariant();
 
-            var existEmail = await _userManager.FindByEmailAsync(dto.Email);
-            if (existEmail != null)
-                return new BaseResponse<string>("This account already exists", HttpStatusCode.BadRequest);
+            // Email artıq mövcuddur?
+            var existingEmail = await _userManager.FindByEmailAsync(email);
 
+            if (existingEmail != null)
+            {
+                return new BaseResponse<string>(
+                    "This account already exists.",
+                    HttpStatusCode.BadRequest);
+            }
 
-            var existPhone = await _userManager.Users
-                .FirstOrDefaultAsync(u => u.PhoneNumber == dto.PhoneNumber);
-            if (existPhone != null)
-                return new BaseResponse<string>("This phone number is already registered", HttpStatusCode.BadRequest);
+            // Phone artıq mövcuddur?
+            var existingPhone = await _userManager.Users
+                .AnyAsync(x => x.PhoneNumber == dto.PhoneNumber);
 
+            if (existingPhone)
+            {
+                return new BaseResponse<string>(
+                    "This phone number is already registered.",
+                    HttpStatusCode.BadRequest);
+            }
 
-           
+            // Password hash
+            var passwordHash = _passwordHasher.HashPassword(
+                null!,
+                dto.Password);
 
+            // Pending registration
             var pendingUser = new PendingUserDto
             {
                 FullName = dto.FullName,
-                Email = dto.Email,
+                Email = email,
                 PhoneNumber = dto.PhoneNumber,
-               
-                Password = dto.Password
+                PasswordHash = passwordHash
             };
 
             var jsonData = JsonSerializer.Serialize(pendingUser);
-            if (_db == null) throw new Exception("_db is null");
-            if (dto == null) throw new Exception("dto is null");
-            if (string.IsNullOrEmpty(dto.Email)) throw new Exception("Email is empty");
-            await _db.StringSetAsync($"auth:pending-user:{dto.Email}", jsonData, TimeSpan.FromMinutes(10));
 
+            var redisKey = $"auth:pending-user:{email}";
 
-            await _otpService.GenerateOtpByEmailAsync(dto.Email);
+            await _db.StringSetAsync(
+                redisKey,
+                jsonData,
+                TimeSpan.FromMinutes(10));
 
-            return new BaseResponse<string>("OTP sent to your email. Please confirm.", HttpStatusCode.OK);
+            // OTP generate + send
+            await _otpService.GenerateOtpByEmailAsync(email);
+
+            return new BaseResponse<string>(
+                "OTP sent to your email. Please confirm.",
+                HttpStatusCode.OK);
+        }
+
+        public async Task<BaseResponse<TokenResponse>> ConfirmRegisterOtpAsync(
+   UserConfirmRegisterOtpDto dto)
+        {
+            var email = dto.Email.Trim().ToLowerInvariant();
+
+            // 1. Pending registration Redis-dən götürülür
+            var redisKey = $"auth:pending-user:{email}";
+
+            var redisData = await _db.StringGetAsync(redisKey);
+
+            if (redisData.IsNullOrEmpty)
+            {
+                return new BaseResponse<TokenResponse>(
+                    "Registration session expired. Please register again.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 2. Pending user deserialize edilir
+            var pendingUser =
+                JsonSerializer.Deserialize<PendingUserDto>(
+                    redisData!);
+
+            if (pendingUser == null)
+            {
+                return new BaseResponse<TokenResponse>(
+                    "Invalid registration data.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 3. OTP yoxlanılır
+            var otpResult = await _otpService.VerifyOtpByEmailAsync(
+                email,
+                dto.Otp);
+
+            if (!otpResult)
+            {
+                return new BaseResponse<TokenResponse>(
+                    "Invalid or expired OTP.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 4. Təhlükəsizlik üçün DB-də yenidən yoxla
+            var existingEmail = await _userManager.FindByEmailAsync(email);
+
+            if (existingEmail != null)
+            {
+                await _db.KeyDeleteAsync(redisKey);
+
+                return new BaseResponse<TokenResponse>(
+                    "This account already exists.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 5. Phone da yenidən yoxlanılır
+            var existingPhone = await _userManager.Users
+                .AnyAsync(x =>
+                    x.PhoneNumber == pendingUser.PhoneNumber);
+
+            if (existingPhone)
+            {
+                await _db.KeyDeleteAsync(redisKey);
+
+                return new BaseResponse<TokenResponse>(
+                    "This phone number is already registered.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 6. User yaradılır
+            var user = new User
+            {
+                UserName = pendingUser.Email,
+                Email = pendingUser.Email,
+                PhoneNumber = pendingUser.PhoneNumber,
+                FullName = pendingUser.FullName,
+                PasswordHash = pendingUser.PasswordHash,
+
+                // OTP təsdiqləndiyi üçün
+                EmailConfirmed = true
+            };
+
+            var result = await _userManager.CreateAsync(user);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(
+                    ", ",
+                    result.Errors.Select(x => x.Description));
+
+                return new BaseResponse<TokenResponse>(
+                    errors,
+                    HttpStatusCode.BadRequest);
+            }
+
+            // 7. Role assign
+            await _userManager.AddToRoleAsync(user, "User");
+
+            // 8. Pending registration artıq lazım deyil
+            await _db.KeyDeleteAsync(redisKey);
+
+            // 9. JWT yarat
+            var token = await GenerateTokensAsync(user);
+            return new BaseResponse<TokenResponse>(
+                token,
+                "Registration completed successfully.",
+                HttpStatusCode.OK);
         }
 
 
@@ -187,8 +319,20 @@ IOptions<FrontendSettings> frontendSettings)
                     HttpStatusCode.Forbidden);
             }
 
-            var passwordValid = await _userManager.CheckPasswordAsync(existedEmail, dto.Password);
-            if (!passwordValid)
+            // lockoutOnFailure: true → uğursuz cəhdlər sayılır, hədd keçiləndə hesab müvəqqəti kilidlənir
+            var signInResult = await _signInManager.CheckPasswordSignInAsync(
+                existedEmail,
+                dto.Password,
+                lockoutOnFailure: true);
+
+            if (signInResult.IsLockedOut)
+            {
+                return new(
+                    "Account temporarily locked due to multiple failed login attempts. Please try again later.",
+                    HttpStatusCode.Forbidden);
+            }
+
+            if (!signInResult.Succeeded)
             {
                 return new("Email or password is wrong.", HttpStatusCode.BadRequest);
             }

@@ -17,14 +17,30 @@ namespace Arenio.Persistence.Services
             _redis = redis.GetDatabase();
         }
 
-        public async Task<bool> AcquireLockAsync(string key, TimeSpan expiry)
+        public async Task<string?> AcquireLockAsync(string key, TimeSpan expiry)
         {
-            return await _redis.StringSetAsync(key, "1", expiry, When.NotExists);
+            var token = Guid.NewGuid().ToString("N");
+
+            var acquired = await _redis.StringSetAsync(key, token, expiry, When.NotExists);
+
+            return acquired ? token : null;
         }
 
-        public async Task ReleaseLockAsync(string key)
+        public async Task ReleaseLockAsync(string key, string token)
         {
-            await _redis.KeyDeleteAsync(key);
+            // Compare-and-delete: yalnız lock hələ də bizimdirsə silirik.
+            // TTL bitib başqası lock götürübsə, onun lock-unu silmirik.
+            const string script = @"
+if redis.call('get', KEYS[1]) == ARGV[1] then
+    return redis.call('del', KEYS[1])
+else
+    return 0
+end";
+
+            await _redis.ScriptEvaluateAsync(
+                script,
+                new RedisKey[] { key },
+                new RedisValue[] { token });
         }
     }
 }
