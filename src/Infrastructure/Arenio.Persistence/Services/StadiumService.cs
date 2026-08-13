@@ -42,7 +42,7 @@ namespace Arenio.Persistence.Services
             _stadiumRepository = stadiumRepository;
             _redisCacheService = redisCacheService;
             _elasticSearchService = elasticSearchService;
-            _bookingRepository = _bookingRepository;
+            this._bookingRepository = _bookingRepository;
             this._blockedSlotRepository = _blockedSlotRepository;
         }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
@@ -86,8 +86,8 @@ namespace Arenio.Persistence.Services
 
             _context.Stadiums.Add(stadium);
             await _context.SaveChangesAsync();
-            await _elasticSearchService.IndexStadiumAsync(stadium);
-            
+            // Stadion yalnız verify + activate olunduqdan sonra Elastic-ə indexlənir
+            // (deaktiv/təsdiqlənməmiş stadion axtarışda görünməməlidir)
 
             return new BaseResponse<string?>(
                 stadium.Id.ToString(),
@@ -118,9 +118,13 @@ namespace Arenio.Persistence.Services
                     "You cannot delete this stadium",
                     HttpStatusCode.Forbidden);
 
+            var deletedStadiumId = stadium.Id;
+
             _context.Stadiums.Remove(stadium);
 
             await _context.SaveChangesAsync();
+
+            await _elasticSearchService.DeleteStadiumAsync(deletedStadiumId);
 
             return new BaseResponse<string?>(
                 "Stadium deleted successfully",
@@ -167,6 +171,13 @@ namespace Arenio.Persistence.Services
 
             await _context.SaveChangesAsync();
 
+            // Yalnız publik görünən (verify + active) stadionlar üçün indexi yenilə
+            if (stadium.IsActive &&
+                stadium.VerificationStatus == StadiumVerificationStatus.Verified)
+            {
+                await _elasticSearchService.UpdateStadiumAsync(stadium);
+            }
+
             return new BaseResponse<string?>(
                 "Stadium updated successfully",
                 true,
@@ -209,6 +220,9 @@ namespace Arenio.Persistence.Services
 
             await _context.SaveChangesAsync();
 
+            // İndi publik görünür – Elastic-ə indexlə
+            await _elasticSearchService.IndexStadiumAsync(stadium);
+
             return new BaseResponse<string?>(
                 "Stadium activated successfully.",
                 true,
@@ -245,6 +259,9 @@ namespace Arenio.Persistence.Services
             stadium.IsActive = false;
 
             await _context.SaveChangesAsync();
+
+            // Artıq publik görünməməlidir – Elastic index-dən sil
+            await _elasticSearchService.DeleteStadiumAsync(stadium.Id);
 
             return new BaseResponse<string?>(
                 "Stadium deactivated successfully.",

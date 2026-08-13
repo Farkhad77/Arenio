@@ -75,102 +75,16 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        [HttpPost("confirm-email")]
-        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.OK)]
-        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.BadRequest)]
-        [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.NotFound)]
-        public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
+        [HttpPost("register/confirm-otp")]
+        public async Task<IActionResult> ConfirmRegisterOtp(
+      UserConfirmRegisterOtpDto dto)
         {
-            var isValid = await _otpService.VerifyOtpByEmailAsync(dto.Email, dto.OtpCode);
+            var response = await _userService.ConfirmRegisterOtpAsync(dto);
 
-            if (!isValid)
-            {
-                return BadRequest(new BaseResponse<string>(
-                    "Invalid or expired OTP",
-                    HttpStatusCode.BadRequest));
-            }
-
-            var pendingData = await _db.StringGetAsync($"auth:pending-user:{dto.Email}");
-
-            if (pendingData.IsNullOrEmpty)
-            {
-                return NotFound(new BaseResponse<string>(
-                    "Pending registration not found",
-                    HttpStatusCode.NotFound));
-            }
-
-            var pendingUser = JsonSerializer.Deserialize<PendingUserDto>(pendingData);
-
-            if (pendingUser == null)
-            {
-                return BadRequest(new BaseResponse<string>(
-                    "Invalid pending registration.",
-                    HttpStatusCode.BadRequest));
-            }
-
-            var existingUser = await _userManager.FindByEmailAsync(pendingUser.Email);
-
-            if (existingUser != null)
-            {
-                await _db.KeyDeleteAsync($"auth:pending-user:{dto.Email}");
-
-                return BadRequest(new BaseResponse<string>(
-                    "This account already exists.",
-                    HttpStatusCode.BadRequest));
-            }
-
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
-            try
-            {
-                var newUser = new User
-                {
-                    UserName = pendingUser.Email,
-                    Email = pendingUser.Email,
-                    FullName = pendingUser.FullName,
-                    PhoneNumber = pendingUser.PhoneNumber,
-                    EmailConfirmed = true
-                };
-
-                var createResult =
-                    await _userManager.CreateAsync(newUser, pendingUser.Password);
-
-                if (!createResult.Succeeded)
-                {
-                    await transaction.RollbackAsync();
-
-                    return BadRequest(new BaseResponse<string>(
-                        string.Join(", ", createResult.Errors.Select(x => x.Description)),
-                        HttpStatusCode.BadRequest));
-                }
-
-                var roleResult =
-                    await _userManager.AddToRoleAsync(newUser, "User");
-
-                if (!roleResult.Succeeded)
-                {
-                    await transaction.RollbackAsync();
-
-                    return BadRequest(new BaseResponse<string>(
-                        string.Join(", ", roleResult.Errors.Select(x => x.Description)),
-                        HttpStatusCode.BadRequest));
-                }
-
-                await transaction.CommitAsync();
-
-                await _db.KeyDeleteAsync($"pendinguser:{dto.Email}");
-
-                return Ok(new BaseResponse<string>(
-                    "Email confirmed successfully.",
-                    HttpStatusCode.OK));
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
+            return StatusCode(
+                (int)response.StatusCode,
+                response);
         }
-
 
 
         [HttpPost("logout")]
@@ -188,10 +102,11 @@ namespace Arenio.WebAPI.Controllers
             {
                 AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(60) // Access token müddəti qədər
             };
-            await cache.SetStringAsync($"blacklist_access_{token}", "true", options);
+            // Middleware "blacklist_{token}" açarını yoxlayır – eyni prefiks olmalıdır
+            await cache.SetStringAsync($"blacklist_{token}", "true", options);
 
-            // User-i tap (id-ni claim-lərdən oxuya bilərik)
-            var userId = User.FindFirst("sub")?.Value ?? User.FindFirst("id")?.Value;
+            // User-i tap (id NameIdentifier claim-indədir)
+            var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             if (!string.IsNullOrEmpty(userId))
             {
                 var user = await userManager.FindByIdAsync(userId);

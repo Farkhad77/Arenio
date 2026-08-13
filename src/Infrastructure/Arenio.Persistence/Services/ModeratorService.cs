@@ -141,6 +141,10 @@ namespace Arenio.Persistence.Services
 
         public async Task<BaseResponse<PagedResult<RequestViewOwnerDto>>> GetPendingOwnerRequests(int pageNumber, int pageSize)
         {
+            if (pageNumber < 1) pageNumber = 1;
+            if (pageSize < 1) pageSize = 10;
+            if (pageSize > 100) pageSize = 100;
+
             var query = _context.OwnerRequests
                 .Include(x => x.User)
                 .Where(x => x.Status == ApprovalStatus.Pending)
