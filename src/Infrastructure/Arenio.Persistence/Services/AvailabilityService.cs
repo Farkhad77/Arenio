@@ -22,15 +22,23 @@ namespace Arenio.Persistence.Services
 
         public async Task<BaseResponse<bool>> IsAvailableAsync(Guid stadiumId, DateTime start, DateTime end)
         {
-            var hasConflict = await _context.Bookings.AnyAsync(x =>
+            var hasBookingConflict = await _context.Bookings.AnyAsync(x =>
      x.StadiumId == stadiumId &&
      (x.Status == BookingStatus.Confirmed ||
       x.Status == BookingStatus.Pending) &&
      x.StartDateTime < end &&
      x.EndDateTime > start);
 
+            // Owner tərəfindən bloklanmış slot-lar da availability-ni pozur
+            var hasBlockedConflict = await _context.StadiumBlockedSlots.AnyAsync(x =>
+     x.StadiumId == stadiumId &&
+     x.StartTime < end &&
+     x.EndTime > start);
+
+            var isAvailable = !hasBookingConflict && !hasBlockedConflict;
+
             return new BaseResponse<bool>(
-     !hasConflict,
+     isAvailable,
      "Availability checked",
      HttpStatusCode.OK
  );

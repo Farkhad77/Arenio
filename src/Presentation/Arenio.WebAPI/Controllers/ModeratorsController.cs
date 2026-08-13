@@ -10,6 +10,7 @@ namespace Arenio.WebAPI.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Moderator,Admin")]
     public class ModeratorsController : ControllerBase
     {
         private readonly IModeratorService _moderatorService;
