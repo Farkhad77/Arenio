@@ -25,7 +25,7 @@ namespace Arenio.WebAPI.Controllers
         /// Upload stadium images
         /// </summary>
         [HttpPost("{stadiumId:guid}")]
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> UploadImages(
             Guid stadiumId,
             [FromForm] List<IFormFile> files)
@@ -53,7 +53,7 @@ namespace Arenio.WebAPI.Controllers
         /// Delete image
         /// </summary>
         [HttpDelete("{imageId:guid}")]
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> Delete(Guid imageId)
         {
             var result = await _stadiumImageService
@@ -66,7 +66,7 @@ namespace Arenio.WebAPI.Controllers
         /// Set main image
         /// </summary>
         [HttpPut("{imageId:guid}/set-main")]
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> SetMain(Guid imageId)
         {
             var result = await _stadiumImageService
@@ -78,7 +78,7 @@ namespace Arenio.WebAPI.Controllers
         /// Reorder stadium images
         /// </summary>
         [HttpPut("reorder")]
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> ReorderImages(
             StadiumImagesReorderDto dto)
         {

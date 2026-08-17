@@ -37,5 +37,6 @@ namespace Arenio.Persistence.Contexts
         public DbSet<Review> Reviews { get; set; }
         public DbSet<StadiumImage> StadiumImages { get; set; }
         public DbSet<StadiumBlockedSlot> StadiumBlockedSlots { get; set; }
+        public DbSet<BusinessWorker> BusinessWorkers { get; set; }
     }
 }

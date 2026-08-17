@@ -15,6 +15,7 @@ using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
 using Elastic.Clients.Elasticsearch;
 using Arenio.Persistence.ElasticSearch;
+using Arenio.Persistence.Seeders;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using FluentValidation;
@@ -187,6 +188,9 @@ var app = builder.Build();
 
 
 await ElasticIndexInitializer.InitializeAsync(app.Services);
+
+// "Worker" sistem rolunu və permission-larını təmin et
+await WorkerRoleSeeder.SeedAsync(app.Services);
 
 
 if (app.Environment.IsDevelopment())

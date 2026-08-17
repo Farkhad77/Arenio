@@ -99,14 +99,14 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
         [HttpGet("my-stadiums-bookings")]
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> GetMyBookings([FromQuery] BookingOwnerFilterDto filter)
         {
             var response = await _stadiumService.GetMyStadiumBookingsAsync(filter);
             return StatusCode((int)response.StatusCode, response);
         }
 
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         [HttpPost("stadiums/{stadiumId:guid}/blocked-slots")]
         public async Task<IActionResult> BlockTime(
        Guid stadiumId,
@@ -122,7 +122,7 @@ namespace Arenio.WebAPI.Controllers
                 (int)response.StatusCode,
                 response);
         }
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         [HttpGet("stadiums/{stadiumId:guid}/blocked-slots")]
         public async Task<IActionResult> GetBlockedSlots(
             Guid stadiumId,
@@ -136,7 +136,7 @@ namespace Arenio.WebAPI.Controllers
                 (int)response.StatusCode,
                 response);
         }
-        [Authorize(Roles = "Owner")]
+        [Authorize(Roles = "Owner,Worker")]
         [HttpDelete("blocked-slots/{blockedSlotId:guid}")]
         public async Task<IActionResult> Unblock(
             Guid blockedSlotId,

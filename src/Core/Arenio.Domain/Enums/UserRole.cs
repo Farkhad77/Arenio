@@ -11,6 +11,7 @@ namespace Arenio.Domain.Enums
         Admin,
         Moderator,
         User,
-        Owner
+        Owner,
+        Worker
     }
 }

@@ -17,7 +17,7 @@ namespace Arenio.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.29")
+                .HasAnnotation("ProductVersion", "8.0.30")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -65,6 +65,44 @@ namespace Arenio.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("Arenio.Domain.Entities.BusinessWorker", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssignedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OwnerProfileId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("WorkerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WorkerUserId");
+
+                    b.HasIndex("OwnerProfileId", "WorkerUserId")
+                        .IsUnique();
+
+                    b.ToTable("BusinessWorkers", (string)null);
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.OutboxMessage", b =>
@@ -666,6 +704,25 @@ namespace Arenio.Persistence.Migrations
                     b.Navigation("Stadium");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Arenio.Domain.Entities.BusinessWorker", b =>
+                {
+                    b.HasOne("Arenio.Domain.Entities.StadiumOwnerProfile", "OwnerProfile")
+                        .WithMany()
+                        .HasForeignKey("OwnerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Arenio.Domain.Entities.User", "WorkerUser")
+                        .WithMany()
+                        .HasForeignKey("WorkerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OwnerProfile");
+
+                    b.Navigation("WorkerUser");
                 });
 
             modelBuilder.Entity("Arenio.Domain.Entities.OwnerRequest", b =>
