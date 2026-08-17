@@ -22,16 +22,18 @@ namespace Arenio.Persistence.Services
         private readonly IStadiumImageRepository _imageRepository;
         private readonly IFileService _fileService;
         private readonly ICurrentUserService _currentUserService;
-        public StadiumImageService(IStadiumRepository stadiumRepository, 
+        private readonly IBusinessAccessService _businessAccess;
+        public StadiumImageService(IStadiumRepository stadiumRepository,
             IStadiumImageRepository stadiumImageRepository,
-            IFileService fileService, ICurrentUserService currentUserService
+            IFileService fileService, ICurrentUserService currentUserService,
+            IBusinessAccessService businessAccess
             )
         {
             _stadiumRepository = stadiumRepository;
             _imageRepository = stadiumImageRepository;
             _fileService = fileService;
             _currentUserService = currentUserService;
-
+            _businessAccess = businessAccess;
         }
         public async Task<BaseResponse<List<StadiumImageDto>>> UploadImagesAsync(
     Guid stadiumId,
@@ -61,7 +63,7 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            if (stadium.StadiumOwnerProfile.UserId != _currentUserService.UserId)
+            if (!await _businessAccess.CanManageStadiumAsync(stadium.Id))
             {
                 return new BaseResponse<List<StadiumImageDto>>(
                     "You are not allowed to upload images for this stadium.",
@@ -128,7 +130,7 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            if (image.Stadium.StadiumOwnerProfile.UserId != _currentUserService.UserId)
+            if (!await _businessAccess.CanManageStadiumAsync(image.StadiumId))
             {
                 return new BaseResponse<object>(
                     "You are not authorized to delete this image.",
@@ -189,7 +191,7 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            if (image.Stadium.StadiumOwnerProfile.UserId != _currentUserService.UserId)
+            if (!await _businessAccess.CanManageStadiumAsync(image.StadiumId))
             {
                 return new BaseResponse<object>(
                     "You are not authorized to update this image.",
@@ -259,7 +261,7 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            if (stadium.StadiumOwnerProfile.UserId != _currentUserService.UserId)
+            if (!await _businessAccess.CanManageStadiumAsync(dto.StadiumId))
             {
                 return new BaseResponse<object>(
                     "You are not authorized.",

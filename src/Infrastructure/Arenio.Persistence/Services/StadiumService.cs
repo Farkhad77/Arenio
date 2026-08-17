@@ -27,15 +27,17 @@ namespace Arenio.Persistence.Services
         private readonly IElasticSearchService _elasticSearchService;
         private readonly IRepository<StadiumBlockedSlot> _blockedSlotRepository;
         private readonly IRepository<Booking> _bookingRepository;
-       
+        private readonly IBusinessAccessService _businessAccess;
+
         public StadiumService(
             ArenioDbContext context,
             ICurrentUserService currentUser,
             IStadiumRepository stadiumRepository,
         IRedisCacheService redisCacheService,
         IElasticSearchService elasticSearchService,
-        IRepository<Booking> _bookingRepository, 
-        IRepository<StadiumBlockedSlot> _blockedSlotRepository)
+        IRepository<Booking> _bookingRepository,
+        IRepository<StadiumBlockedSlot> _blockedSlotRepository,
+        IBusinessAccessService businessAccess)
         {
             _context = context;
             _currentUser = currentUser;
@@ -44,20 +46,14 @@ namespace Arenio.Persistence.Services
             _elasticSearchService = elasticSearchService;
             this._bookingRepository = _bookingRepository;
             this._blockedSlotRepository = _blockedSlotRepository;
+            _businessAccess = businessAccess;
         }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
         {
-            var userId = _currentUser.UserId;
+            // Owner öz profilini, işçi isə aid olduğu biznesin profilini alır
+            var profileId = await _businessAccess.ResolveOwnerProfileIdAsync();
 
-            if (string.IsNullOrEmpty(userId))
-                return new BaseResponse<string?>(
-                    "Unauthorized",
-                    HttpStatusCode.Unauthorized);
-
-            var ownerProfile = await _context.StadiumOwnerProfiles
-                .FirstOrDefaultAsync(x => x.UserId == userId);
-
-            if (ownerProfile == null)
+            if (string.IsNullOrEmpty(profileId))
                 return new BaseResponse<string?>(
                     "Owner profile not found",
                     HttpStatusCode.NotFound);
@@ -78,7 +74,7 @@ namespace Arenio.Persistence.Services
                 MinBookingMinutes = dto.MinBookingMinutes,
                 MaxBookingMinutes = dto.MaxBookingMinutes,
 
-                StadiumOwnerProfileId = ownerProfile.Id,
+                StadiumOwnerProfileId = profileId,
 
                 IsActive = false,
                 VerificationStatus = StadiumVerificationStatus.Pending
@@ -150,7 +146,7 @@ namespace Arenio.Persistence.Services
                     "Stadium not found",
                     HttpStatusCode.NotFound);
 
-            if (stadium.StadiumOwnerProfile.UserId != userId)
+            if (!await _businessAccess.CanManageStadiumAsync(stadium.Id))
                 return new BaseResponse<string?>(
                     "You cannot update this stadium",
                     HttpStatusCode.Forbidden);
@@ -201,9 +197,9 @@ namespace Arenio.Persistence.Services
                     "Stadium not found.",
                     HttpStatusCode.NotFound);
 
-            if (stadium.StadiumOwnerProfile.UserId != userId)
+            if (!await _businessAccess.CanManageStadiumAsync(stadium.Id))
                 return new BaseResponse<string?>(
-                    "You do not own this stadium.",
+                    "You are not allowed to manage this stadium.",
                     HttpStatusCode.Forbidden);
 
             if (stadium.VerificationStatus != StadiumVerificationStatus.Verified)
@@ -246,9 +242,9 @@ namespace Arenio.Persistence.Services
                     "Stadium not found.",
                     HttpStatusCode.NotFound);
 
-            if (stadium.StadiumOwnerProfile.UserId != userId)
+            if (!await _businessAccess.CanManageStadiumAsync(stadium.Id))
                 return new BaseResponse<string?>(
-                    "You do not own this stadium.",
+                    "You are not allowed to manage this stadium.",
                     HttpStatusCode.Forbidden);
 
             if (!stadium.IsActive)
@@ -427,19 +423,10 @@ namespace Arenio.Persistence.Services
         }
         public async Task<BaseResponse<List<StadiumViewDetailDto>>> GetMyStadiums()
         {
-            var userId = _currentUser.UserId;
+            // Owner → öz stadionları; işçi → aid olduğu biznesin stadionları
+            var profileId = await _businessAccess.ResolveOwnerProfileIdAsync();
 
-            if (string.IsNullOrEmpty(userId))
-            {
-                return new BaseResponse<List<StadiumViewDetailDto>>(
-                    "Unauthorized",
-                    HttpStatusCode.Unauthorized);
-            }
-
-            var ownerProfile = await _context.StadiumOwnerProfiles
-                .FirstOrDefaultAsync(x => x.UserId == userId);
-
-            if (ownerProfile == null)
+            if (string.IsNullOrEmpty(profileId))
             {
                 return new BaseResponse<List<StadiumViewDetailDto>>(
                     "Owner profile not found",
@@ -447,7 +434,7 @@ namespace Arenio.Persistence.Services
             }
 
             var stadiums = await _context.Stadiums
-                .Where(x => x.StadiumOwnerProfileId == ownerProfile.Id)
+                .Where(x => x.StadiumOwnerProfileId == profileId)
                 .Select(x => new StadiumViewDetailDto
                 {
                     Name = x.Name,
@@ -473,18 +460,9 @@ namespace Arenio.Persistence.Services
         public async Task<BaseResponse<PagedResult<BookingOwnerDto>>> GetMyStadiumBookingsAsync(
         BookingOwnerFilterDto filter)
         {
-            var userId = _currentUser.UserId;
+            var profileId = await _businessAccess.ResolveOwnerProfileIdAsync();
 
-            if (string.IsNullOrEmpty(userId))
-                return new BaseResponse<PagedResult<BookingOwnerDto>>(
-                    "Unauthorized",
-                    HttpStatusCode.Unauthorized);
-
-            var ownerProfile = await _context.StadiumOwnerProfiles
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.UserId == userId);
-
-            if (ownerProfile == null)
+            if (string.IsNullOrEmpty(profileId))
                 return new BaseResponse<PagedResult<BookingOwnerDto>>(
                     "Owner profile not found",
                     HttpStatusCode.NotFound);
@@ -493,7 +471,7 @@ namespace Arenio.Persistence.Services
                 .AsNoTracking()
                 .Include(x => x.User)
                 .Include(x => x.Stadium)
-                .Where(x => x.Stadium.StadiumOwnerProfileId == ownerProfile.Id);
+                .Where(x => x.Stadium.StadiumOwnerProfileId == profileId);
 
             if (filter.StadiumId.HasValue)
                 query = query.Where(x => x.StadiumId == filter.StadiumId.Value);
@@ -566,18 +544,11 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.BadRequest);
             }
 
-            // Stadionun bu owner-ə aid olduğunu yoxla
-            var stadium = await _stadiumRepository
-                .GetByFiltered(
-                    x => x.Id == stadiumId
-                         && x.StadiumOwnerProfile.UserId == userId,
-                    isTracking: false)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (stadium is null)
+            // Stadionu idarə etmək icazəsi (owner və ya aktiv işçi)
+            if (!await _businessAccess.CanManageStadiumAsync(stadiumId))
             {
                 return new BaseResponse<StadiumBlockedSlotDto>(
-                    "Stadium not found or you are not the owner.",
+                    "Stadium not found or you are not allowed to manage it.",
                     HttpStatusCode.NotFound);
             }
 
@@ -656,18 +627,11 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.Unauthorized);
             }
 
-            // Stadion həqiqətən owner-ə aiddir?
-            var stadiumExists = await _stadiumRepository
-                .GetByFiltered(
-                    x => x.Id == stadiumId
-                         && x.StadiumOwnerProfile.UserId == userId,
-                    isTracking: false)
-                .AnyAsync(cancellationToken);
-
-            if (!stadiumExists)
+            // Stadionu idarə etmək icazəsi (owner və ya aktiv işçi)
+            if (!await _businessAccess.CanManageStadiumAsync(stadiumId))
             {
                 return new BaseResponse<List<StadiumBlockedSlotDto>>(
-                    "Stadium not found or you are not the owner.",
+                    "Stadium not found or you are not allowed to manage it.",
                     HttpStatusCode.NotFound);
             }
 
@@ -706,8 +670,7 @@ namespace Arenio.Persistence.Services
 
             var blockedSlot = await _blockedSlotRepository
                 .GetByFiltered(
-                    x => x.Id == blockedSlotId
-                         && x.CreatedByUserId == userId,
+                    x => x.Id == blockedSlotId,
                     isTracking: true)
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -716,6 +679,14 @@ namespace Arenio.Persistence.Services
                 return new BaseResponse<string>(
                     "Blocked slot not found.",
                     HttpStatusCode.NotFound);
+            }
+
+            // Owner-in bloklladığını işçi, işçinin bloklladığını owner da aça bilsin
+            if (!await _businessAccess.CanManageStadiumAsync(blockedSlot.StadiumId))
+            {
+                return new BaseResponse<string>(
+                    "You are not allowed to manage this stadium.",
+                    HttpStatusCode.Forbidden);
             }
 
             _blockedSlotRepository.Delete(blockedSlot);

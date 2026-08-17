@@ -24,20 +24,23 @@ namespace Arenio.Persistence.Services
         private readonly IPricingService _pricing;
         private readonly ICurrentUserService _currentUser;
         private readonly IRedisCacheService _redisCacheService;
+        private readonly IBusinessAccessService _businessAccess;
 
         public BookingService(
             ArenioDbContext context,
             IRedisLockService lockService,
             IAvailabilityService availability,
             IPricingService pricing,
-            ICurrentUserService currentUser,IRedisCacheService redisCacheService)
+            ICurrentUserService currentUser, IRedisCacheService redisCacheService,
+            IBusinessAccessService businessAccess)
         {
             _context = context;
             _lockService = lockService;
             _availability = availability;
             _pricing = pricing;
             _currentUser = currentUser;
-            _redisCacheService = redisCacheService; 
+            _redisCacheService = redisCacheService;
+            _businessAccess = businessAccess;
         }
         private async Task RemoveAvailableSlotsCache(Guid stadiumId, DateTime date)
         {
@@ -405,9 +408,9 @@ namespace Arenio.Persistence.Services
                 return new BaseResponse<string?>("Booking not found.", HttpStatusCode.NotFound);
             }
 
-            if (booking.Stadium.StadiumOwnerProfile.UserId != userId)
+            if (!await _businessAccess.CanManageStadiumAsync(booking.StadiumId))
             {
-                return new BaseResponse<string?>("You are not owner of this stadium.", HttpStatusCode.Forbidden);
+                return new BaseResponse<string?>("You are not allowed to manage this stadium.", HttpStatusCode.Forbidden);
             }
 
             // Transaction-ı burada açırıq

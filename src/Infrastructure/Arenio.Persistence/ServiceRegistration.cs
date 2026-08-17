@@ -47,6 +47,9 @@ namespace Arenio.Persistence
 
             services.AddScoped<IFileService, FileService>();
 
+            services.AddScoped<IBusinessAccessService, BusinessAccessService>();
+            services.AddScoped<IWorkerService, WorkerService>();
+
 
             #endregion
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
