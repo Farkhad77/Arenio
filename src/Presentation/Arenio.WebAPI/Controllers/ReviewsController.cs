@@ -42,7 +42,7 @@ public class ReviewController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Moderator")]
     [HttpDelete("{reviewId:guid}")]
     public async Task<IActionResult> Delete(
         Guid reviewId,
@@ -81,7 +81,7 @@ public class ReviewController : ControllerBase
         return StatusCode((int)response.StatusCode, response);
     }
 
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Moderator")]
     [HttpGet("user/{userId}")]
     public async Task<IActionResult> GetByUserId(
         string userId,
