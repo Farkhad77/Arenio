@@ -14,8 +14,8 @@ namespace Arenio.Persistence.Contexts
         {
             var optionsBuilder = new DbContextOptionsBuilder<ArenioDbContext>();
 
-            optionsBuilder.UseSqlServer(
-                "Server=LAPTOP-SO94SQBE;Database=ArenioDb2;Trusted_Connection=True;TrustServerCertificate=True;");
+            optionsBuilder.UseNpgsql(
+                "Host=localhost;Port=5432;Database=ArenioDb;Username=postgres;Password=Farkhad7878");
 
             return new ArenioDbContext(optionsBuilder.Options);
         }
