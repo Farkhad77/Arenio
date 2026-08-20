@@ -48,6 +48,27 @@ namespace Arenio.Persistence.Services
             this._blockedSlotRepository = _blockedSlotRepository;
             _businessAccess = businessAccess;
         }
+
+        // ---- Redis cache açarları -------------------------------------------------
+        // Stadion məlumatı nadir dəyişir → cache-lənir.
+        // DİQQƏT: booking availability (boş slotlar) BURAYA SALINMIR — o, real-time
+        // məlumatdır və cache-lənsə istifadəçi tutulmuş saatı boş görə bilər.
+        private const string StadiumListCachePrefix = "stadiums:view:";
+        private const string StadiumDetailCachePrefix = "stadium:detail:";
+        private static readonly TimeSpan StadiumDetailCacheTtl = TimeSpan.FromMinutes(10);
+
+        private static string StadiumDetailCacheKey(Guid stadiumId)
+            => $"{StadiumDetailCachePrefix}{stadiumId}";
+
+        /// <summary>
+        /// Stadion dəyişəndə həm onun detal cache-ini, həm də səhifələnmiş siyahı
+        /// cache-lərini silir. Hər mutasiyadan (update/delete/activate/verify) sonra çağırılır.
+        /// </summary>
+        private async Task InvalidateStadiumCachesAsync(Guid stadiumId)
+        {
+            await _redisCacheService.RemoveAsync(StadiumDetailCacheKey(stadiumId));
+            await _redisCacheService.RemoveByPrefixAsync(StadiumListCachePrefix);
+        }
         public async Task<BaseResponse<string?>> CreateStadium(StadiumCreateDto dto)
         {
             // Owner öz profilini, işçi isə aid olduğu biznesin profilini alır
@@ -120,6 +141,9 @@ namespace Arenio.Persistence.Services
 
             await _context.SaveChangesAsync();
 
+            // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
+            await InvalidateStadiumCachesAsync(deletedStadiumId);
+
             await _elasticSearchService.DeleteStadiumAsync(deletedStadiumId);
 
             return new BaseResponse<string?>(
@@ -166,6 +190,9 @@ namespace Arenio.Persistence.Services
             stadium.MaxBookingMinutes = dto.MaxBookingMinutes;
 
             await _context.SaveChangesAsync();
+
+            // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
+            await InvalidateStadiumCachesAsync(stadium.Id);
 
             // Yalnız publik görünən (verify + active) stadionlar üçün indexi yenilə
             if (stadium.IsActive &&
@@ -216,6 +243,9 @@ namespace Arenio.Persistence.Services
 
             await _context.SaveChangesAsync();
 
+            // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
+            await InvalidateStadiumCachesAsync(stadium.Id);
+
             // İndi publik görünür – Elastic-ə indexlə
             await _elasticSearchService.IndexStadiumAsync(stadium);
 
@@ -255,6 +285,9 @@ namespace Arenio.Persistence.Services
             stadium.IsActive = false;
 
             await _context.SaveChangesAsync();
+
+            // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
+            await InvalidateStadiumCachesAsync(stadium.Id);
 
             // Artıq publik görünməməlidir – Elastic index-dən sil
             await _elasticSearchService.DeleteStadiumAsync(stadium.Id);
@@ -298,6 +331,9 @@ namespace Arenio.Persistence.Services
             }
 
             await _context.SaveChangesAsync();
+
+            // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
+            await InvalidateStadiumCachesAsync(stadium.Id);
 
             var message = dto.VerificationStatus == StadiumVerificationStatus.Verified
                 ? "Stadium verified successfully."
@@ -349,6 +385,77 @@ namespace Arenio.Persistence.Services
 
             return result;
         }
+        /// <summary>
+        /// Publik stadion detalı. Yalnız aktiv və təsdiqlənmiş stadionlar qaytarılır,
+        /// icazə tələb etmir — sayt ziyarətçisi də görə bilməlidir.
+        /// Nəticə Redis-də saxlanılır; stadion dəyişəndə cache silinir.
+        /// Boş saatlar (availability) qəsdən bu cavaba DAXİL EDİLMİR — onlar
+        /// /api/Booking/available-slots endpoint-indən real-time gəlir.
+        /// </summary>
+        public async Task<BaseResponse<StadiumViewDetailDto?>> ViewDetailAsync(
+            Guid stadiumId,
+            CancellationToken cancellationToken = default)
+        {
+            var cacheKey = StadiumDetailCacheKey(stadiumId);
+
+            var cached = await _redisCacheService
+                .GetAsync<StadiumViewDetailDto>(cacheKey);
+
+            if (cached is not null)
+            {
+                return new BaseResponse<StadiumViewDetailDto?>(
+                    cached,
+                    "Stadium detail retrieved successfully.",
+                    HttpStatusCode.OK);
+            }
+
+            var detail = await _context.Stadiums
+                .AsNoTracking()
+                .Where(x =>
+                    x.Id == stadiumId &&
+                    x.IsActive &&
+                    x.VerificationStatus == StadiumVerificationStatus.Verified)
+                .Select(x => new StadiumViewDetailDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Description = x.Description,
+                    City = x.City,
+                    Address = x.Address,
+                    Latitude = x.Latitude,
+                    Longitude = x.Longitude,
+                    PricePerHour = x.PricePerHour,
+                    Size = x.Size,
+                    SurfaceType = x.SurfaceType,
+                    OpenTime = x.OpenTime,
+                    CloseTime = x.CloseTime,
+                    MinBookingMinutes = x.MinBookingMinutes,
+                    MaxBookingMinutes = x.MaxBookingMinutes,
+                    IsActive = x.IsActive,
+                    VerificationStatus = x.VerificationStatus,
+                    AverageRating = x.AverageRating,
+                    TotalReviews = x.TotalReviews
+                })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (detail is null)
+            {
+                return new BaseResponse<StadiumViewDetailDto?>(
+                    "Stadium not found",
+                    HttpStatusCode.NotFound);
+            }
+
+            await _redisCacheService.SetAsync(
+                cacheKey,
+                detail,
+                StadiumDetailCacheTtl);
+
+            return new BaseResponse<StadiumViewDetailDto?>(
+                detail,
+                "Stadium detail retrieved successfully.",
+                HttpStatusCode.OK);
+        }
+
         public async Task<BaseResponse<StadiumGetByIdDto?>> GetById(Guid stadiumId)
         {
             var stadium = await _context.Stadiums
@@ -401,6 +508,7 @@ namespace Arenio.Persistence.Services
                 .Where(x => x.StadiumOwnerProfileId == ownerProfile.Id)
                 .Select(x => new StadiumViewDetailDto
                 {
+                    Id = x.Id,
                     Name = x.Name,
                     Description = x.Description,
                     City = x.City,
@@ -413,7 +521,11 @@ namespace Arenio.Persistence.Services
                     OpenTime = x.OpenTime,
                     CloseTime = x.CloseTime,
                     MinBookingMinutes = x.MinBookingMinutes,
-                    MaxBookingMinutes = x.MaxBookingMinutes
+                    MaxBookingMinutes = x.MaxBookingMinutes,
+                    IsActive = x.IsActive,
+                    VerificationStatus = x.VerificationStatus,
+                    AverageRating = x.AverageRating,
+                    TotalReviews = x.TotalReviews
                 })
                 .ToListAsync();
 
@@ -437,6 +549,7 @@ namespace Arenio.Persistence.Services
                 .Where(x => x.StadiumOwnerProfileId == profileId)
                 .Select(x => new StadiumViewDetailDto
                 {
+                    Id = x.Id,
                     Name = x.Name,
                     Description = x.Description,
                     City = x.City,
@@ -449,7 +562,11 @@ namespace Arenio.Persistence.Services
                     OpenTime = x.OpenTime,
                     CloseTime = x.CloseTime,
                     MinBookingMinutes = x.MinBookingMinutes,
-                    MaxBookingMinutes = x.MaxBookingMinutes
+                    MaxBookingMinutes = x.MaxBookingMinutes,
+                    IsActive = x.IsActive,
+                    VerificationStatus = x.VerificationStatus,
+                    AverageRating = x.AverageRating,
+                    TotalReviews = x.TotalReviews
                 })
                 .ToListAsync();
 

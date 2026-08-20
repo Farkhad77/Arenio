@@ -90,13 +90,24 @@ namespace Arenio.Persistence.Services
 
             var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
 
-            // Stadionun açıq/bağlı saatları daxilində olmalıdır
-            var startTimeOfDay = TimeOnly.FromDateTime(dto.StartDateTime);
-            var endTimeOfDay = TimeOnly.FromDateTime(end);
+            // Stadionun açıq/bağlı saatları daxilində olmalıdır.
+            // Pəncərə gecə yarısını keçə bilər (məs. 10:00 – 02:00), ona görə
+            // TimeOnly müqayisəsi yox, tam DateTime pəncərəsi istifadə olunur.
+            var workStart = dto.StartDateTime.Date.Add(stadium.OpenTime.ToTimeSpan());
+            var workEnd = dto.StartDateTime.Date.Add(stadium.CloseTime.ToTimeSpan());
 
-            if (endTimeOfDay <= startTimeOfDay ||
-                startTimeOfDay < stadium.OpenTime ||
-                endTimeOfDay > stadium.CloseTime)
+            if (workEnd <= workStart)
+                workEnd = workEnd.AddDays(1);
+
+            // Gecə yarısından sonra başlayan bron (məs. 00:30) əvvəlki günün
+            // iş pəncərəsinə aiddir — pəncərəni bir gün geri sürüşdürürük.
+            if (dto.StartDateTime < workStart)
+            {
+                workStart = workStart.AddDays(-1);
+                workEnd = workEnd.AddDays(-1);
+            }
+
+            if (dto.StartDateTime < workStart || end > workEnd)
                 return new BaseResponse<string?>(
                     "Booking time is outside the stadium's working hours.",
                     HttpStatusCode.BadRequest);
@@ -468,31 +479,40 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
+            // İş saatı pəncərəsi. Gecə yarısını keçirsə (məs. 10:00 – 02:00)
+            // bağlanış NÖVBƏTİ günə düşür — əks halda `current < close` heç vaxt
+            // doğru olmur və slot siyahısı boş qayıdır.
+            var windowStart = date.ToDateTime(stadium.OpenTime);
+            var windowEnd = date.ToDateTime(stadium.CloseTime);
+
+            if (windowEnd <= windowStart)
+                windowEnd = windowEnd.AddDays(1);
+
+            // Bronlar tarixə görə deyil, pəncərə ilə KƏSİŞMƏYƏ görə seçilir:
+            // gecə yarısından sonrakı slotlar (00:00–02:00) növbəti tarixdə saxlanılır.
             var bookings = await _context.Bookings
                 .AsNoTracking()
                 .Where(x =>
                     x.StadiumId == stadiumId &&
                     (x.Status == BookingStatus.Pending ||
                      x.Status == BookingStatus.Confirmed) &&
-                    x.StartDateTime.Date == date.ToDateTime(TimeOnly.MinValue).Date)
+                    x.StartDateTime < windowEnd &&
+                    x.EndDateTime > windowStart)
                 .ToListAsync();
 
             // Owner tərəfindən bloklanmış slot-lar da "boş deyil" sayılmalıdır
-            var dayStart = date.ToDateTime(TimeOnly.MinValue);
-            var dayEnd = date.ToDateTime(TimeOnly.MaxValue);
-
             var blockedSlots = await _context.StadiumBlockedSlots
                 .AsNoTracking()
                 .Where(x =>
                     x.StadiumId == stadiumId &&
-                    x.StartTime < dayEnd &&
-                    x.EndTime > dayStart)
+                    x.StartTime < windowEnd &&
+                    x.EndTime > windowStart)
                 .ToListAsync();
 
             var slots = new List<BookingAvailableSlotsDto>();
 
-            var current = date.ToDateTime(stadium.OpenTime);
-            var close = date.ToDateTime(stadium.CloseTime);
+            var current = windowStart;
+            var close = windowEnd;
 
             while (current < close)
             {

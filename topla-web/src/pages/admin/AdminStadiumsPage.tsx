@@ -1,0 +1,173 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Info, MapPin, Search } from 'lucide-react'
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  InlineNote,
+  Input,
+  Pagination,
+  SkeletonRows,
+} from '@/components/ui'
+import { AdminPageHeader } from '@/features/admin/AdminPageHeader'
+import { MissingEndpointNotice } from '@/features/admin/MissingEndpointNotice'
+import { StadiumModerationTable } from '@/features/admin/StadiumModerationTable'
+import { useVerifyStadium } from '@/hooks/queries/useAdminQueries'
+import { useStadiumList } from '@/hooks/queries/useStadiumQueries'
+import { usePageMeta } from '@/hooks/usePageMeta'
+import { errorMessage } from '@/api'
+import type { StadiumListItem } from '@/types'
+
+const PAGE_SIZE = 12
+
+interface VerifyTarget {
+  stadium: StadiumListItem
+  status: 1 | 2
+}
+
+export default function AdminStadiumsPage() {
+  usePageMeta({ title: 'Stadionlar — Admin' })
+
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [target, setTarget] = useState<VerifyTarget | null>(null)
+
+  const query = useStadiumList(page, PAGE_SIZE)
+  const verify = useVerifyStadium()
+
+  const items = useMemo(() => query.data?.items ?? [], [query.data])
+  const visible = useMemo(() => {
+    const needle = search.trim().toLocaleLowerCase('az')
+    if (!needle) return items
+    return items.filter((stadium) =>
+      [stadium.name, stadium.city, stadium.address].some((value) =>
+        (value ?? '').toLocaleLowerCase('az').includes(needle),
+      ),
+    )
+  }, [items, search])
+
+  const confirmVerify = () => {
+    if (!target) return
+    verify.mutate(
+      { stadiumId: target.stadium.id, status: target.status },
+      { onSettled: () => setTarget(null) },
+    )
+  }
+
+  return (
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Stadionlar"
+        description="Kataloqda dərc olunmuş stadionlar və onların verifikasiya statusu."
+      />
+
+      <MissingEndpointNotice
+        title="Təsdiq gözləyən stadionlar siyahısı yoxdur"
+        description="Backend hazırda moderator üçün «pending» stadion növbəsi qaytaran endpoint açmır, ona görə burada yalnız artıq təsdiqlənmiş stadionlar görünür. Yeni stadion barədə məlumat owner-dən gəlirsə, onun id-si ilə birbaşa verifikasiya əməliyyatı işləyir — endpoint açılan kimi növbə bu səhifəyə əlavə olunacaq."
+        endpoint="GET /api/Moderators/stadiums?status=Pending"
+      >
+        <Button asChild variant="secondary" size="sm">
+          <Link to="/admin/owner-requests">Owner sorğularına bax</Link>
+        </Button>
+      </MissingEndpointNotice>
+
+      <Card>
+        <CardHeader
+          title="Dərc olunmuş stadionlar"
+          description={
+            query.data
+              ? `Cəmi ${query.data.totalCount} stadion · ${page}/${Math.max(query.data.totalPages, 1)} səhifə`
+              : 'Yüklənir…'
+          }
+          action={
+            <div className="w-64 max-w-full sm:w-72">
+              <Input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Bu səhifədə axtar: ad, şəhər, ünvan"
+                aria-label="Bu səhifədə stadion axtar"
+                leading={<Search />}
+              />
+            </div>
+          }
+        />
+
+        <CardBody className="space-y-4">
+          <InlineNote tone="info" icon={<Info />}>
+            Bu siyahı <strong>yalnız təsdiqlənmiş və aktiv</strong> stadionları qaytarır. Axtarış da
+            server tərəfdə deyil — yalnız açıq olan səhifədəki nəticələr süzülür.
+          </InlineNote>
+
+          {query.isLoading ? (
+            <SkeletonRows rows={6} columns={5} />
+          ) : query.isError ? (
+            <ErrorState
+              title="Stadionlar yüklənmədi"
+              description={errorMessage(query.error)}
+              onRetry={() => void query.refetch()}
+            />
+          ) : visible.length === 0 ? (
+            <EmptyState
+              icon={<MapPin />}
+              title={items.length ? 'Axtarışa uyğun stadion yoxdur' : 'Kataloq boşdur'}
+              description={
+                items.length
+                  ? 'Bu səhifədə uyğun nəticə tapılmadı. Axtarışı təmizlə və ya növbəti səhifəyə keç.'
+                  : 'Təsdiqlənmiş stadion yoxdur. Owner stadion əlavə edib təsdiq aldıqdan sonra burada görünəcək.'
+              }
+              action={
+                items.length ? (
+                  <Button variant="secondary" size="sm" onClick={() => setSearch('')}>
+                    Axtarışı təmizlə
+                  </Button>
+                ) : null
+              }
+              compact
+            />
+          ) : (
+            <StadiumModerationTable
+              stadiums={visible}
+              onVerify={(stadium, status) => setTarget({ stadium, status })}
+              busyId={verify.isPending ? (target?.stadium.id ?? null) : null}
+              busy={verify.isPending}
+            />
+          )}
+
+          {query.data ? (
+            <Pagination
+              page={page}
+              totalPages={query.data.totalPages}
+              totalCount={query.data.totalCount}
+              onChange={setPage}
+            />
+          ) : null}
+        </CardBody>
+      </Card>
+
+      <ConfirmDialog
+        open={!!target}
+        onOpenChange={(open) => !open && setTarget(null)}
+        title={
+          target?.status === 2 ? 'Stadionu kataloqdan çıxarırsan?' : 'Təsdiq statusunu saxlayırsan?'
+        }
+        description={
+          target?.status === 2
+            ? `«${target.stadium.name}» rədd edilmiş kimi işarələnəcək və axtarışdan silinəcək. Owner yenidən müraciət etməlidir.`
+            : target
+              ? `«${target.stadium.name}» təsdiqlənmiş kimi qeyd olunacaq.`
+              : undefined
+        }
+        confirmLabel={target?.status === 2 ? 'Bəli, çıxar' : 'Bəli, təsdiqlə'}
+        tone={target?.status === 2 ? 'danger' : 'primary'}
+        loading={verify.isPending}
+        onConfirm={confirmVerify}
+      />
+    </div>
+  )
+}
