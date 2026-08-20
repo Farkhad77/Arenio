@@ -76,6 +76,22 @@ namespace Arenio.WebAPI.Controllers
             return Ok(result);
         }
 
+        /// <summary>
+        /// Stadionun publik detalı. İcazə tələb etmir — sayt ziyarətçisi də görür.
+        /// Cavab Redis-də saxlanılır, stadion yenilənəndə cache avtomatik silinir.
+        /// Boş saatlar burada YOXDUR: onlar real-time olduğu üçün
+        /// GET /api/Booking/available-slots endpoint-indən alınmalıdır.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpGet("view-detail/{stadiumId:guid}")]
+        public async Task<IActionResult> ViewDetail(
+            Guid stadiumId,
+            CancellationToken cancellationToken)
+        {
+            var result = await _stadiumService.ViewDetailAsync(stadiumId, cancellationToken);
+            return StatusCode((int)result.StatusCode, result);
+        }
+
         [HttpGet("{stadiumId:guid}")]
         [Authorize (Policy = Permissions.Stadium.GetById)]
         public async Task<IActionResult> GetById(Guid stadiumId)

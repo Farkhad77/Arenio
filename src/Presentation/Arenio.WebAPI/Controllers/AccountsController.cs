@@ -63,8 +63,15 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
+        /// <summary>
+        /// Access token-in vaxtı bitəndən SONRA çağırılır — ona görə [Authorize] YOXDUR.
+        /// Əgər burada [Authorize] olsa, vaxtı keçmiş token JWT middleware-də rədd edilir
+        /// və refresh heç vaxt işləmir (sessiya 60 dəqiqədən sonra sərt ölür).
+        /// Təhlükəsizlik: token imzası + refresh token DB-də ayrıca yoxlanılır
+        /// (UserService.RefreshTokenAsync → GetPrincipalFromExpiredToken).
+        /// </summary>
         [HttpPost("refresh token")]
-        [Authorize]
+        [AllowAnonymous]
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.OK)]
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.NotFound)]
         [ProducesResponseType(typeof(BaseResponse<string>), (int)HttpStatusCode.BadRequest)]

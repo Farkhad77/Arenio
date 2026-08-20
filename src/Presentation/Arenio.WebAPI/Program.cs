@@ -1,4 +1,4 @@
-using Arenio.Persistence.Contexts;
+﻿using Arenio.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using Arenio.Persistence;
 using Microsoft.OpenApi.Models;
@@ -201,10 +201,22 @@ if (app.Environment.IsDevelopment())
 // Global exception handling – pipeline-ın ən başında olmalıdır
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-app.UseRateLimiter();
-app.UseHttpsRedirection();
-
+// CORS pipeline-ın erkən mərhələsində olmalıdır: əks halda xəta və 429 cavabları
+// CORS başlıqsız qayıdır və brauzer frontend-ə yalnız "Network Error" göstərir.
 app.UseCors("DefaultCors");
+
+app.UseRateLimiter();
+
+// DİQQƏT — Development-də HTTPS yönləndirməsi QƏSDƏN söndürülüb.
+// Səbəb: frontend http://localhost:5077-ə sorğu göndərir, UseHttpsRedirection isə
+// onu https://localhost:7171-ə (FƏRQLİ origin) yönləndirir. Brauzer cross-origin
+// yönləndirmə zamanı "Authorization" başlığını təhlükəsizlik səbəbindən SİLİR,
+// nəticədə backend token görmür və hər səlahiyyətli sorğu 401 qaytarır.
+// Prod-da HTTPS reverse proxy səviyyəsində məcbur edilir.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseMiddleware<TokenBlacklistMiddleware>();
