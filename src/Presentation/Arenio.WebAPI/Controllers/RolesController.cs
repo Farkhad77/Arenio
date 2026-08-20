@@ -21,14 +21,14 @@ namespace Arenio.WebAPI.Controllers
             _roleManager = roleManager;
         }
         [HttpGet("permissions")]
-        [Authorize(Policy = Permissions.Role.GetAllPermissions)]
+       // [Authorize(Policy = Permissions.Role.GetAllPermissions)]
         public IActionResult GetAllPermissions()
         {
             var permissions = PermissionHelper.GetAllPermissions();
             return Ok(permissions);
         }
         [HttpPost]
-        [Authorize(Policy = Permissions.Role.Create)]
+       // [Authorize(Policy = Permissions.Role.Create)]
         public async Task<IActionResult> CreateRole(RoleCreateDto dto)
         {
             var result = await _roleService.CreateRole(dto);
