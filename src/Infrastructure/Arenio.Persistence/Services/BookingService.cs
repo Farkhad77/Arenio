@@ -1,4 +1,5 @@
 ﻿using Arenio.Application.Abstracts.Extensions;
+using Arenio.Application.Abstracts.Helpers;
 using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
 using Arenio.Application.Settings;
@@ -42,9 +43,12 @@ namespace Arenio.Persistence.Services
             _redisCacheService = redisCacheService;
             _businessAccess = businessAccess;
         }
-        private async Task RemoveAvailableSlotsCache(Guid stadiumId, DateTime date)
+        private async Task RemoveAvailableSlotsCache(Guid stadiumId, DateTime startUtc)
         {
-            var cacheKey = $"available-slots:{stadiumId}:{date:yyyy-MM-dd}";
+            // Cache açarı istifadəçiyə görünən (Bakı) təqvim gününə görə qurulur —
+            // UTC tarixi gecə yarısı ətrafında fərqli günə düşə bilər.
+            var bakuDate = DateTimeHelper.ToBakuDate(startUtc);
+            var cacheKey = $"available-slots:{stadiumId}:{bakuDate:yyyy-MM-dd}";
             await _redisCacheService.RemoveAsync(cacheKey);
         }
 
@@ -82,37 +86,45 @@ namespace Arenio.Persistence.Services
                     $"Booking duration must be between {stadium.MinBookingMinutes} and {stadium.MaxBookingMinutes} minutes.",
                     HttpStatusCode.BadRequest);
 
-            // Keçmiş tarixə booking olmaz
-            if (dto.StartDateTime <= DateTime.UtcNow)
+            // Frontend Bakı divar saatını göndərir ("2026-08-21T18:00:00").
+            // DB və bütün müqayisələr UTC-də aparılır: 18:00 Bakı → 14:00 UTC.
+            var startUtc = DateTimeHelper.ToUtc(dto.StartDateTime);
+            var endUtc = startUtc.AddMinutes(dto.DurationMinutes);
+
+            // Keçmiş tarixə booking olmaz (UTC-də müqayisə)
+            if (startUtc <= DateTime.UtcNow)
                 return new BaseResponse<string?>(
                     "Booking cannot be created in the past.",
                     HttpStatusCode.BadRequest);
 
-            var end = dto.StartDateTime.AddMinutes(dto.DurationMinutes);
+            // İş saatları stadionun YERLİ (Bakı) saatlarıdır — pəncərə Bakı divar
+            // saatında qurulur və müqayisə də Bakı divar saatında aparılır.
+            var startBaku = DateTimeHelper.ToBaku(startUtc);
+            var endBaku = startBaku.AddMinutes(dto.DurationMinutes);
 
-            // Stadionun açıq/bağlı saatları daxilində olmalıdır.
             // Pəncərə gecə yarısını keçə bilər (məs. 10:00 – 02:00), ona görə
             // TimeOnly müqayisəsi yox, tam DateTime pəncərəsi istifadə olunur.
-            var workStart = dto.StartDateTime.Date.Add(stadium.OpenTime.ToTimeSpan());
-            var workEnd = dto.StartDateTime.Date.Add(stadium.CloseTime.ToTimeSpan());
+            var workStart = startBaku.Date.Add(stadium.OpenTime.ToTimeSpan());
+            var workEnd = startBaku.Date.Add(stadium.CloseTime.ToTimeSpan());
 
             if (workEnd <= workStart)
                 workEnd = workEnd.AddDays(1);
 
             // Gecə yarısından sonra başlayan bron (məs. 00:30) əvvəlki günün
             // iş pəncərəsinə aiddir — pəncərəni bir gün geri sürüşdürürük.
-            if (dto.StartDateTime < workStart)
+            if (startBaku < workStart)
             {
                 workStart = workStart.AddDays(-1);
                 workEnd = workEnd.AddDays(-1);
             }
 
-            if (dto.StartDateTime < workStart || end > workEnd)
+            if (startBaku < workStart || endBaku > workEnd)
                 return new BaseResponse<string?>(
                     "Booking time is outside the stadium's working hours.",
                     HttpStatusCode.BadRequest);
 
-    var lockKey = $"lock:stadium:{dto.StadiumId}:{dto.StartDateTime:yyyyMMddHHmm}";
+    // Lock açarı Bakı divar saatına görə formalaşır (istifadəçinin seçdiyi slot).
+    var lockKey = $"lock:stadium:{dto.StadiumId}:{startBaku:yyyyMMddHHmm}";
 
     var lockToken = await _lockService.AcquireLockAsync(lockKey, TimeSpan.FromSeconds(30));
 
@@ -122,16 +134,17 @@ namespace Arenio.Persistence.Services
     try
     {
         // 1. Mövcudluğu yoxlayırıq (Artıq BookingService içində əlavə AnyAsync yazmırıq)
+        //    DB-dəki bütün dəyərlər UTC olduğu üçün müqayisə də UTC-də aparılır.
         var availableResponse = await _availability.IsAvailableAsync(
-            dto.StadiumId, dto.StartDateTime, end);
+            dto.StadiumId, startUtc, endUtc);
 
         if (!availableResponse.Success || availableResponse.Data == false)
             return new BaseResponse<string?>("Not available", HttpStatusCode.BadRequest);
 
         var price = await _pricing.CalculateAsync(
             dto.StadiumId,
-            dto.StartDateTime,
-            end);
+            startUtc,
+            endUtc);
 
         // 2. Transaction-ı başladırıq
         using var tx = await _context.Database.BeginTransactionAsync();
@@ -140,8 +153,8 @@ namespace Arenio.Persistence.Services
         {
             StadiumId = dto.StadiumId,
             UserId = userId,
-            StartDateTime = dto.StartDateTime,
-            EndDateTime = end,
+            StartDateTime = startUtc,
+            EndDateTime = endUtc,
             TotalPrice = price,
             Status = BookingStatus.Pending
         };
@@ -341,7 +354,8 @@ namespace Arenio.Persistence.Services
                 Email = booking.User.Email!,
                 UserName = booking.User.FullName,
                 StadiumName = booking.Stadium.Name,
-                BookingDate = booking.StartDateTime
+                // E-poçtda istifadəçiyə görünən vaxt — Bakı
+                BookingDate = DateTimeHelper.ToBaku(booking.StartDateTime)
             };
 
             _context.OutboxMessages.Add(new OutboxMessage
@@ -438,7 +452,8 @@ namespace Arenio.Persistence.Services
                     UserName = booking.User.FullName,
                     StadiumName = booking.Stadium.Name,
                     RejectReason = dto.RejectReason,
-                    BookingDate = booking.StartDateTime
+                    // E-poçtda istifadəçiyə görünən vaxt — Bakı
+                    BookingDate = DateTimeHelper.ToBaku(booking.StartDateTime)
                 };
 
                 _context.OutboxMessages.Add(new OutboxMessage
@@ -479,19 +494,19 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            // İş saatı pəncərəsi. Gecə yarısını keçirsə (məs. 10:00 – 02:00)
-            // bağlanış NÖVBƏTİ günə düşür — əks halda `current < close` heç vaxt
-            // doğru olmur və slot siyahısı boş qayıdır.
-            var windowStart = DateTime.SpecifyKind(
-       date.ToDateTime(stadium.OpenTime),
-       DateTimeKind.Utc);
+            // `date` Bakı təqvim günüdür, OpenTime/CloseTime isə stadionun YERLİ (Bakı)
+            // iş saatlarıdır. Pəncərə əvvəlcə Bakı divar saatında qurulur.
+            // Gecə yarısını keçirsə (məs. 10:00 – 02:00) bağlanış NÖVBƏTİ günə düşür —
+            // əks halda `current < close` heç vaxt doğru olmur və slot siyahısı boş qayıdır.
+            var windowStartBaku = date.ToDateTime(stadium.OpenTime);
+            var windowEndBaku = date.ToDateTime(stadium.CloseTime);
 
-            var windowEnd = DateTime.SpecifyKind(
-                date.ToDateTime(stadium.CloseTime),
-                DateTimeKind.Utc);
+            if (windowEndBaku <= windowStartBaku)
+                windowEndBaku = windowEndBaku.AddDays(1);
 
-            if (windowEnd <= windowStart)
-                windowEnd = windowEnd.AddDays(1);
+            // DB sorğuları üçün Bakı → UTC (18:00 Bakı = 14:00 UTC).
+            var windowStart = DateTimeHelper.ToUtc(windowStartBaku);
+            var windowEnd = DateTimeHelper.ToUtc(windowEndBaku);
 
             // Bronlar tarixə görə deyil, pəncərə ilə KƏSİŞMƏYƏ görə seçilir:
             // gecə yarısından sonrakı slotlar (00:00–02:00) növbəti tarixdə saxlanılır.
@@ -558,13 +573,14 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            var end = dto.StartDateTime
-                .AddMinutes(dto.DurationMinutes);
+            // Frontend Bakı divar saatı göndərir — DB müqayisələri üçün UTC-yə çevrilir.
+            var startUtc = DateTimeHelper.ToUtc(dto.StartDateTime);
+            var endUtc = startUtc.AddMinutes(dto.DurationMinutes);
 
             var availableResponse = await _availability.IsAvailableAsync(
                 dto.StadiumId,
-                dto.StartDateTime,
-                end);
+                startUtc,
+                endUtc);
 
             if (!availableResponse.Success || availableResponse.Data == false)
             {
@@ -575,15 +591,18 @@ namespace Arenio.Persistence.Services
 
             var price = await _pricing.CalculateAsync(
                 dto.StadiumId,
-                dto.StartDateTime,
-                end);
+                startUtc,
+                endUtc);
+
+            // Cavabda istifadəçiyə görünən (Bakı) divar saatı qaytarılır.
+            var startBaku = DateTimeHelper.ToBaku(startUtc);
 
             var result = new BookingPreviewDto
             {
                 StadiumId = stadium.Id,
                 StadiumName = stadium.Name,
-                StartDateTime = dto.StartDateTime,
-                EndDateTime = end,
+                StartDateTime = startBaku,
+                EndDateTime = startBaku.AddMinutes(dto.DurationMinutes),
                 DurationMinutes = dto.DurationMinutes,
                 PricePerHour = stadium.PricePerHour,
                 TotalPrice = price,

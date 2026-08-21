@@ -1,7 +1,7 @@
 import { isSameDay, setHours, startOfDay } from 'date-fns'
 import { BookingStatus } from '@/types'
 import { timeOnlyToMinutes } from '@/utils/booking'
-import { toDate } from '@/utils/format'
+import { bakuNow, toDate } from '@/utils/format'
 import type { CalendarCell, CalendarColumn } from './CalendarGrid'
 import type { BlockedSlot, BookingSlot, OwnerBooking, OwnerStadium } from '@/types'
 
@@ -38,7 +38,8 @@ export function buildCalendarColumns(input: {
   slotsDay: Date
 }): CalendarColumn[] {
   const { days, hours, bookings, blockedSlots, slots, slotsDay } = input
-  const now = new Date()
+  // Bütün hüceyrə/booking tarixləri Bakı divar saatındadır — "indi" də Bakı vaxtı ilə.
+  const now = bakuNow()
   const active = bookings.filter((booking) => booking.status !== BookingStatus.Cancelled)
 
   return days.map((day) => ({

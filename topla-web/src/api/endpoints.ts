@@ -21,6 +21,8 @@ export const endpoints = {
     activate: '/api/Stadiums/activate',
     deactivate: '/api/Stadiums/deactivate',
     verify: '/api/Stadiums/verify',
+    // Moderator/Admin: təsdiq gözləyən stadionların növbəsi
+    pending: '/api/Stadiums/pending',
     byId: (id: string) => `/api/Stadiums/${id}`,
     // Publik detal — icazə tələb etmir, backend tərəfdə Redis cache-lidir
     viewDetail: (id: string) => `/api/Stadiums/view-detail/${id}`,

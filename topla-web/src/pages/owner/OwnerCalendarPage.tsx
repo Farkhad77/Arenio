@@ -22,7 +22,7 @@ import { useAvailableSlots, useOwnerBookings } from '@/hooks/queries/useBookingQ
 import { useBlockSlot, useBlockedSlots, useUnblockSlot } from '@/hooks/queries/useOwnerQueries'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { errorMessage } from '@/api'
-import { formatDate, toDateParam, toWallClockIso } from '@/utils/format'
+import { bakuToday, formatDate, toDateParam, toWallClockIso } from '@/utils/format'
 import type { CalendarCell } from '@/features/owner/CalendarGrid'
 import type { CalendarView } from '@/features/owner/CalendarToolbar'
 
@@ -32,7 +32,8 @@ export default function OwnerCalendarPage() {
   const stadiums = useOwnerStadiums()
   const [stadiumId, setStadiumId] = useState('')
   const [view, setView] = useState<CalendarView>('day')
-  const [date, setDate] = useState(() => startOfDay(new Date()))
+  // "Bugün" Bakı təqviminə görə götürülür — brauzer qurşağından asılı deyil.
+  const [date, setDate] = useState(() => bakuToday())
   const [blockTarget, setBlockTarget] = useState<CalendarCell | null>(null)
   const [unblockTarget, setUnblockTarget] = useState<CalendarCell | null>(null)
 

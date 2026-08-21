@@ -67,6 +67,27 @@ export interface StadiumViewDetail {
 /** Owner-in öz stadionları eyni DTO ilə gəlir (`GET /api/Stadiums/my`). */
 export type OwnerStadium = StadiumViewDetail
 
+/**
+ * `GET /api/Stadiums/pending` — moderator/admin üçün təsdiq gözləyən stadionlar
+ * (backend: StadiumPendingDto). Qeyd: backend hazırda `createdAt` və `ownerId`
+ * sahələrini doldurmur — onlara arxalanma.
+ */
+export interface PendingStadium {
+  id: string
+  name: string
+  description: string | null
+  city: string
+  address: string
+  pricePerHour: number
+  surfaceType: string
+  /** "HH:mm:ss" formatında TimeOnly */
+  openTime: string
+  closeTime: string
+  verificationStatus: StadiumVerificationStatusValue
+  createdAt?: string
+  ownerId?: string | null
+}
+
 export interface StadiumImage {
   id: string
   imageUrl: string

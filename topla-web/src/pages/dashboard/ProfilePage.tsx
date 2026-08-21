@@ -15,7 +15,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { ROLE_LABELS } from '@/utils/constants'
-import { formatDateTime } from '@/utils/format'
+import { formatDateTime, instantToBakuWall } from '@/utils/format'
 
 function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
   return (
@@ -103,7 +103,10 @@ export default function ProfilePage() {
             <InfoRow
               icon={<Clock />}
               label="Sessiyanın bitmə vaxtı"
-              value={user.expiresAt ? formatDateTime(new Date(user.expiresAt)) : '—'}
+              value={
+                // expiresAt epoch anıdır — Bakı divar saatına çevirib göstəririk.
+                user.expiresAt ? formatDateTime(instantToBakuWall(new Date(user.expiresAt))) : '—'
+              }
             />
           </dl>
 

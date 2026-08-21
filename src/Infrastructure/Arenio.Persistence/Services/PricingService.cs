@@ -1,4 +1,5 @@
-﻿using Arenio.Application.Abstracts.Services;
+﻿using Arenio.Application.Abstracts.Helpers;
+using Arenio.Application.Abstracts.Services;
 using Arenio.Application.Settings;
 using Arenio.Persistence.Contexts;
 using System;
@@ -29,7 +30,11 @@ namespace Arenio.Persistence.Services
 
             var price = stadium.PricePerHour * hours;
 
-            if (start.Hour >= 18 && start.Hour < 22)
+            // Pik saat qaydası (18:00–22:00) Bakı YERLİ saatına aiddir.
+            // `start` UTC gəldiyi üçün əvvəlcə Bakı saatına çevrilir.
+            var startBakuHour = DateTimeHelper.ToBaku(start).Hour;
+
+            if (startBakuHour >= 18 && startBakuHour < 22)
                 price *= 1.5m;
 
             return price;

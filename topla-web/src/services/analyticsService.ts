@@ -1,8 +1,9 @@
-import { format, getDay, getHours, isSameMonth, isToday, parseISO } from 'date-fns'
+import { format, getDay, getHours, isSameDay, isSameMonth } from 'date-fns'
 import { az } from 'date-fns/locale'
 import { BookingStatus } from '@/types'
 import type { OwnerAnalytics, OwnerBooking, OwnerStadium, TimeSeriesPoint } from '@/types'
 import { timeOnlyToMinutes } from '@/utils/booking'
+import { bakuNow, toDate } from '@/utils/format'
 
 /**
  * Backend-də owner analitika endpoint-i YOXDUR.
@@ -29,10 +30,14 @@ export function buildOwnerAnalytics(input: {
   monthsBack?: number
 }): OwnerAnalytics {
   const { bookings, stadiums, averageRating = 0, totalReviews = 0, monthsBack = 6 } = input
-  const now = new Date()
+  // Bütün hesablamalar Bakı təqviminə görə aparılır (bugün/bu ay/pik saatlar).
+  const now = bakuNow()
 
   const parsed = bookings
-    .map((booking) => ({ booking, start: parseISO(booking.startDateTime) }))
+    .map((booking) => ({
+      booking,
+      start: toDate(booking.startDateTime) ?? new Date(Number.NaN),
+    }))
     .filter((entry) => !Number.isNaN(entry.start.getTime()))
 
   const revenueTotal = bookings.reduce((sum, booking) => sum + revenueOf(booking), 0)
@@ -100,7 +105,7 @@ export function buildOwnerAnalytics(input: {
   const bookedHours = parsed
     .filter((entry) => isSameMonth(entry.start, now) && entry.booking.status !== BookingStatus.Cancelled)
     .reduce((sum, entry) => {
-      const end = parseISO(entry.booking.endDateTime)
+      const end = toDate(entry.booking.endDateTime) ?? new Date(Number.NaN)
       if (Number.isNaN(end.getTime())) return sum
       return sum + (end.getTime() - entry.start.getTime()) / 3_600_000
     }, 0)
@@ -108,7 +113,7 @@ export function buildOwnerAnalytics(input: {
   return {
     kpis: {
       totalBookings: bookings.length,
-      todayBookings: parsed.filter((entry) => isToday(entry.start)).length,
+      todayBookings: parsed.filter((entry) => isSameDay(entry.start, now)).length,
       upcomingBookings: parsed.filter((entry) => entry.start.getTime() > now.getTime()).length,
       pendingBookings: bookings.filter((booking) => booking.status === BookingStatus.Pending).length,
       revenueTotal,

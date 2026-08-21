@@ -114,6 +114,8 @@ namespace Arenio.WebAPI.Controllers
             var result = await _stadiumService.GetMyStadiums();
             return StatusCode((int)result.StatusCode, result);
         }
+
+
         [HttpGet("my-stadiums-bookings")]
         [Authorize(Roles = "Owner,Worker")]
         public async Task<IActionResult> GetMyBookings([FromQuery] BookingOwnerFilterDto filter)
@@ -138,6 +140,7 @@ namespace Arenio.WebAPI.Controllers
                 (int)response.StatusCode,
                 response);
         }
+
         [Authorize(Roles = "Owner,Worker")]
         [HttpGet("stadiums/{stadiumId:guid}/blocked-slots")]
         public async Task<IActionResult> GetBlockedSlots(
@@ -153,6 +156,9 @@ namespace Arenio.WebAPI.Controllers
                 response);
         }
         [Authorize(Roles = "Owner,Worker")]
+
+
+
         [HttpDelete("blocked-slots/{blockedSlotId:guid}")]
         public async Task<IActionResult> Unblock(
             Guid blockedSlotId,
@@ -165,6 +171,16 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode(
                 (int)response.StatusCode,
                 response);
+        }
+
+        [HttpGet("pending")]
+        [Authorize(Roles = "Moderator,Admin")]
+        public async Task<ActionResult<BaseResponse<List<StadiumPendingDto>>>> GetPendingStadiums(
+    CancellationToken cancellationToken)
+        {
+            var response = await _stadiumService.GetPendingStadiumsAsync(cancellationToken);
+
+            return StatusCode((int)response.StatusCode, response);
         }
 
     }

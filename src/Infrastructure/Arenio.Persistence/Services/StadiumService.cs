@@ -1,4 +1,5 @@
 ﻿using Arenio.Application.Abstracts.Extensions;
+using Arenio.Application.Abstracts.Helpers;
 using Arenio.Application.Abstracts.Repositories;
 using Arenio.Application.Abstracts.Services;
 using Arenio.Application.DTOs.BookingDtos;
@@ -97,7 +98,7 @@ namespace Arenio.Persistence.Services
 
                 StadiumOwnerProfileId = profileId,
 
-                IsActive = false,
+                IsActive = true,
                 VerificationStatus = StadiumVerificationStatus.Pending
             };
 
@@ -595,22 +596,25 @@ namespace Arenio.Persistence.Services
 
             if (filter.Status.HasValue)
                 query = query.Where(x => x.Status == filter.Status.Value);
+            // FromDate/ToDate Bakı TƏQVİM tarixləridir (məs. 2026-08-21).
+            // Bakı günü 00:00-dan növbəti günün 00:00-na qədərdir və DB UTC-də
+            // saxladığı üçün sərhədlər Bakı → UTC çevrilir.
             if (filter.FromDate.HasValue)
             {
-                var fromDate = DateTime.SpecifyKind(
-                    filter.FromDate.Value,
-                    DateTimeKind.Utc);
+                var fromUtc = DateTimeHelper.ToUtc(filter.FromDate.Value.Date);
 
-                query = query.Where(x => x.StartDateTime >= fromDate);
+                query = query.Where(x => x.StartDateTime >= fromUtc);
             }
 
             if (filter.ToDate.HasValue)
             {
-                var toDate = DateTime.SpecifyKind(
-                    filter.ToDate.Value,
-                    DateTimeKind.Utc);
+                // Yuxarı sərhəd EKSKLÜZİVDİR: seçilmiş günün özü tam daxil olsun deyə
+                // növbəti günün 00:00 Bakı anı götürülür. `EndDateTime <= ToDate`
+                // müqayisəsi həmin günün axşam bronlarını səhvən kənarlaşdırırdı.
+                var toUtcExclusive = DateTimeHelper.ToUtc(
+                    filter.ToDate.Value.Date.AddDays(1));
 
-                query = query.Where(x => x.EndDateTime <= toDate);
+                query = query.Where(x => x.StartDateTime < toUtcExclusive);
             }
 
             var pagination = new PaginationRequest
@@ -656,14 +660,11 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.Unauthorized);
             }
 
-            // Normalize DateTime values to UTC
-            var startTime = DateTime.SpecifyKind(
-                dto.StartTime,
-                DateTimeKind.Utc);
+            // Frontend Bakı divar saatı göndərir (məs. 18:00 = 18:00 Bakı).
+            // DB və bütün müqayisələr üçün UTC-yə çevrilir: 18:00 Bakı → 14:00 UTC.
+            var startTime = DateTimeHelper.ToUtc(dto.StartTime);
 
-            var endTime = DateTime.SpecifyKind(
-                dto.EndTime,
-                DateTimeKind.Utc);
+            var endTime = DateTimeHelper.ToUtc(dto.EndTime);
 
             // Date validation
             if (startTime >= endTime)
@@ -740,8 +741,9 @@ namespace Arenio.Persistence.Services
             {
                 Id = blockedSlot.Id,
                 StadiumId = blockedSlot.StadiumId,
-                StartTime = blockedSlot.StartTime,
-                EndTime = blockedSlot.EndTime,
+                // Cavabda istifadəçiyə görünən (Bakı) vaxt qaytarılır: 14:00 UTC → 18:00 Bakı
+                StartTime = DateTimeHelper.ToBaku(blockedSlot.StartTime),
+                EndTime = DateTimeHelper.ToBaku(blockedSlot.EndTime),
                 Reason = blockedSlot.Reason
             };
 
@@ -772,20 +774,25 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.NotFound);
             }
 
-            var slots = await _blockedSlotRepository
+            // DB-dəki dəyərlər UTC-dir; istifadəçiyə görünən cavab Bakı vaxtına çevrilir.
+            // Çevirmə SQL-ə tərcümə olunmadığı üçün əvvəl yaddaşa oxunur, sonra map edilir.
+            var slotEntities = await _blockedSlotRepository
                 .GetByFiltered(
                     x => x.StadiumId == stadiumId,
                     isTracking: false)
                 .OrderBy(x => x.StartTime)
+                .ToListAsync(cancellationToken);
+
+            var slots = slotEntities
                 .Select(x => new StadiumBlockedSlotDto
                 {
                     Id = x.Id,
                     StadiumId = x.StadiumId,
-                    StartTime = x.StartTime,
-                    EndTime = x.EndTime,
+                    StartTime = DateTimeHelper.ToBaku(x.StartTime),
+                    EndTime = DateTimeHelper.ToBaku(x.EndTime),
                     Reason = x.Reason
                 })
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             return new BaseResponse<List<StadiumBlockedSlotDto>>(
                 slots,
@@ -832,6 +839,34 @@ namespace Arenio.Persistence.Services
 
             return new BaseResponse<string>(
                 "Stadium time unblocked successfully.",
+                HttpStatusCode.OK);
+        }
+        public async Task<BaseResponse<List<StadiumPendingDto>>> GetPendingStadiumsAsync(
+    CancellationToken cancellationToken = default)
+        {
+            var stadiums = await _context.Stadiums
+                .AsNoTracking()
+                .Where(x =>
+                    x.VerificationStatus == StadiumVerificationStatus.Pending)
+                .Select(x => new StadiumPendingDto
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Description = x.Description,
+                    City = x.City,
+                    Address = x.Address,
+                    PricePerHour = x.PricePerHour,
+                    
+                    SurfaceType = x.SurfaceType,
+                    OpenTime = x.OpenTime,
+                    CloseTime = x.CloseTime,
+                    VerificationStatus = x.VerificationStatus
+                })
+                .ToListAsync(cancellationToken);
+
+            return new BaseResponse<List<StadiumPendingDto>>(
+                stadiums,
+                "Pending stadiums retrieved successfully.",
                 HttpStatusCode.OK);
         }
 

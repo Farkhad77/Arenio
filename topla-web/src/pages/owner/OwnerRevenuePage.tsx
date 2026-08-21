@@ -27,7 +27,7 @@ import { useOwnerBookings } from '@/hooks/queries/useBookingQueries'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { errorMessage } from '@/api'
 import { BookingStatus } from '@/types'
-import { formatNumber, formatPrice, toDate } from '@/utils/format'
+import { bakuNow, formatNumber, formatPrice, toDate } from '@/utils/format'
 import type { RevenuePeriod } from '@/features/owner/RevenuePeriodFilter'
 import type { OwnerBooking, TimeSeriesPoint } from '@/types'
 
@@ -40,7 +40,8 @@ interface DatedBooking {
 }
 
 function periodRange(period: RevenuePeriod): { from: Date | null; to: Date | null } {
-  const now = new Date()
+  // Dövrlər (bugün/həftə/ay/il) Bakı təqviminə görə hesablanır.
+  const now = bakuNow()
   if (period === 'today') return { from: startOfDay(now), to: endOfDay(now) }
   if (period === 'week') {
     return { from: startOfWeek(now, { weekStartsOn: 1 }), to: endOfWeek(now, { weekStartsOn: 1 }) }

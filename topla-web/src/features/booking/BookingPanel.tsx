@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { addDays, addMinutes, format, startOfDay } from 'date-fns'
+import { addDays, addMinutes, format } from 'date-fns'
 import { az } from 'date-fns/locale'
 import { CalendarDays, Clock, Info, LogIn } from 'lucide-react'
 import {
@@ -18,7 +18,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { SlotGrid, SlotLegend } from './SlotGrid'
 import { buildSlotViews, estimatePrice, isRangeAvailable, PEAK_HOURS_LABEL } from './slotUtils'
 import { durationOptionsFor } from '@/utils/booking'
-import { formatDuration, formatPrice, toDateParam, toWallClockIso } from '@/utils/format'
+import { bakuNow, bakuToday, formatDuration, formatPrice, toDateParam, toWallClockIso } from '@/utils/format'
 import { storage } from '@/utils/storage'
 import { STORAGE_KEYS } from '@/utils/constants'
 
@@ -45,7 +45,8 @@ export function BookingPanel({
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
 
-  const [date, setDate] = useState(() => startOfDay(new Date()))
+  // "Bugün" Bakı təqviminə görə götürülür — brauzer qurşağından asılı deyil.
+  const [date, setDate] = useState(() => bakuToday())
   const [selectedStart, setSelectedStart] = useState<Date | null>(null)
   const [duration, setDuration] = useState(minBookingMinutes || 60)
 
@@ -115,7 +116,7 @@ export function BookingPanel({
               {format(date, 'd MMMM, EEEE', { locale: az })}
             </p>
             <div className="w-36">
-              <DatePicker value={date} onChange={setDate} minDate={new Date()} />
+              <DatePicker value={date} onChange={setDate} minDate={bakuNow()} />
             </div>
           </div>
           <DateStrip value={date} onChange={setDate} />

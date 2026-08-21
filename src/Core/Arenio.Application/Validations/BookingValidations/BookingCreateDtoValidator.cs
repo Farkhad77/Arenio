@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Arenio.Application.Abstracts.Helpers;
 using Arenio.Application.DTOs.BookingDtos;
 using FluentValidation;
 using System.Threading.Tasks;
@@ -21,7 +22,10 @@ namespace Arenio.Application.Validations.BookingValidations
             RuleFor(x => x.StartDateTime)
                 .NotEmpty()
                 .WithMessage("Başlanğıc vaxtı qeyd edilməlidir.")
-                .GreaterThan(DateTime.UtcNow)
+                // StartDateTime Bakı divar saatıdır — UTC-yə çevirib "indi" ilə müqayisə edirik.
+                // (GreaterThan(DateTime.UtcNow) həm yanlış qurşaqda, həm də validator
+                // yaradılan anda "dondurulmuş" vaxtla müqayisə edirdi.)
+                .Must(start => DateTimeHelper.ToUtc(start) > DateTime.UtcNow)
                 .WithMessage("Booking keçmiş tarixə yaradıla bilməz.");
 
             RuleFor(x => x.DurationMinutes)
