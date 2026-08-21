@@ -62,6 +62,15 @@ export function useUnblockUser() {
   })
 }
 
+/** Moderator/Admin: təsdiq gözləyən stadionların növbəsi (`GET /api/Stadiums/pending`). */
+export function usePendingStadiums() {
+  return useQuery({
+    queryKey: queryKeys.admin.pendingStadiums,
+    queryFn: () => stadiumService.pending(),
+    staleTime: 20_000,
+  })
+}
+
 export function useVerifyStadium() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -69,6 +78,8 @@ export function useVerifyStadium() {
       stadiumService.verify(stadiumId, status),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.stadiums.all })
+      // Qərar verilən stadion "pending" növbəsindən çıxır
+      queryClient.invalidateQueries({ queryKey: queryKeys.admin.pendingStadiums })
       toast.success(variables.status === 1 ? 'Stadion təsdiqləndi' : 'Stadion rədd edildi')
     },
     onError: (error) => toast.error('Əməliyyat alınmadı', errorMessage(error)),

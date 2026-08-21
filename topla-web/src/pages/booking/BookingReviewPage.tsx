@@ -9,7 +9,7 @@ import { useBookingPreview, useCreateBooking } from '@/hooks/queries/useBookingQ
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { errorMessage } from '@/api'
 import { toast } from '@/hooks/useToast'
-import { formatDuration, formatPrice } from '@/utils/format'
+import { formatDuration, formatPrice, toWallClockIso } from '@/utils/format'
 import { storage } from '@/utils/storage'
 import { STORAGE_KEYS } from '@/utils/constants'
 import type { BookingPreview } from '@/types'
@@ -108,7 +108,9 @@ export default function BookingReviewPage() {
           stadiumId: intent.stadiumId,
           stadiumName: preview?.stadiumName ?? intent.stadiumName,
           startDateTime: intent.startDateTime,
-          endDateTime: end.toISOString(),
+          // toISOString() brauzer qurşağına görə UTC-yə sürüşdürərdi —
+          // Bakı divar saatı olduğu kimi ötürülür.
+          endDateTime: toWallClockIso(end),
           durationMinutes: intent.durationMinutes,
           totalPrice: total,
         },

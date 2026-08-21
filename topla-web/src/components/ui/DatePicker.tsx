@@ -18,6 +18,7 @@ import { az } from 'date-fns/locale'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { cn } from '@/utils/cn'
+import { bakuNow, bakuToday } from '@/utils/format'
 import { Button } from './Button'
 
 const WEEK_LABELS = ['B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B']
@@ -161,7 +162,7 @@ export function DatePicker({
           className="z-50 rounded-md border border-line bg-surface shadow-overlay"
         >
           <Calendar
-            value={value ?? new Date()}
+            value={value ?? bakuNow()}
             onChange={(date) => {
               onChange(date)
               setOpen(false)
@@ -187,7 +188,8 @@ export function DateStrip({
   days?: number
   className?: string
 }) {
-  const today = startOfDay(new Date())
+  // "Bugün" Bakı təqviminə görə — brauzer qurşağından asılı deyil.
+  const today = bakuToday()
   const items = Array.from({ length: days }, (_, index) => addDays(today, index))
 
   return (

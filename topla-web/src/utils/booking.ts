@@ -1,5 +1,5 @@
 import { BookingStatus, type BookingStatusValue, type BookingUiStatus } from '@/types'
-import { toDate } from './format'
+import { bakuNow, toDate } from './format'
 
 /**
  * Backend statusu 3 dəyərlidir (Pending/Confirmed/Cancelled).
@@ -11,7 +11,8 @@ export function resolveBookingState(input: {
   rejectReason?: string | null
 }): BookingUiStatus {
   const end = toDate(input.endDateTime)
-  const now = new Date()
+  // Tarixlər Bakı divar saatındadır — "indi" də Bakı vaxtı ilə götürülür.
+  const now = bakuNow()
 
   if (input.status === BookingStatus.Cancelled) {
     return input.rejectReason ? 'rejected' : 'cancelled'
@@ -31,7 +32,7 @@ export const BOOKING_STATUS_LABELS: Record<BookingUiStatus, string> = {
 
 export function isUpcoming(startDateTime: string): boolean {
   const start = toDate(startDateTime)
-  return !!start && start.getTime() > Date.now()
+  return !!start && start.getTime() > bakuNow().getTime()
 }
 
 /** Oyuna 6 saatdan az qalıbsa istifadəçi ləğv edə bilməz (məhsul qaydası). */
@@ -41,14 +42,14 @@ export function canCancel(input: { status: BookingStatusValue; startDateTime: st
   if (input.status === BookingStatus.Cancelled) return false
   const start = toDate(input.startDateTime)
   if (!start) return false
-  const hoursLeft = (start.getTime() - Date.now()) / 3_600_000
+  const hoursLeft = (start.getTime() - bakuNow().getTime()) / 3_600_000
   return hoursLeft >= CANCEL_WINDOW_HOURS
 }
 
 export function hoursUntil(startDateTime: string): number {
   const start = toDate(startDateTime)
   if (!start) return 0
-  return (start.getTime() - Date.now()) / 3_600_000
+  return (start.getTime() - bakuNow().getTime()) / 3_600_000
 }
 
 /** "18:00:00" → dəqiqə. */

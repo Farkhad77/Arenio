@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Info, MapPin, Search } from 'lucide-react'
+import { Info, MapPin, Search, ShieldCheck } from 'lucide-react'
 import {
   Button,
   Card,
@@ -15,18 +14,18 @@ import {
   SkeletonRows,
 } from '@/components/ui'
 import { AdminPageHeader } from '@/features/admin/AdminPageHeader'
-import { MissingEndpointNotice } from '@/features/admin/MissingEndpointNotice'
+import { PendingStadiumsTable } from '@/features/admin/PendingStadiumsTable'
 import { StadiumModerationTable } from '@/features/admin/StadiumModerationTable'
-import { useVerifyStadium } from '@/hooks/queries/useAdminQueries'
+import { usePendingStadiums, useVerifyStadium } from '@/hooks/queries/useAdminQueries'
 import { useStadiumList } from '@/hooks/queries/useStadiumQueries'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { errorMessage } from '@/api'
-import type { StadiumListItem } from '@/types'
 
 const PAGE_SIZE = 12
 
 interface VerifyTarget {
-  stadium: StadiumListItem
+  id: string
+  name: string
   status: 1 | 2
 }
 
@@ -38,6 +37,7 @@ export default function AdminStadiumsPage() {
   const [target, setTarget] = useState<VerifyTarget | null>(null)
 
   const query = useStadiumList(page, PAGE_SIZE)
+  const pendingQuery = usePendingStadiums()
   const verify = useVerifyStadium()
 
   const items = useMemo(() => query.data?.items ?? [], [query.data])
@@ -51,12 +51,11 @@ export default function AdminStadiumsPage() {
     )
   }, [items, search])
 
+  const pendingItems = pendingQuery.data ?? []
+
   const confirmVerify = () => {
     if (!target) return
-    verify.mutate(
-      { stadiumId: target.stadium.id, status: target.status },
-      { onSettled: () => setTarget(null) },
-    )
+    verify.mutate({ stadiumId: target.id, status: target.status }, { onSettled: () => setTarget(null) })
   }
 
   return (
@@ -66,15 +65,43 @@ export default function AdminStadiumsPage() {
         description="Kataloqda dərc olunmuş stadionlar və onların verifikasiya statusu."
       />
 
-      <MissingEndpointNotice
-        title="Təsdiq gözləyən stadionlar siyahısı yoxdur"
-        description="Backend hazırda moderator üçün «pending» stadion növbəsi qaytaran endpoint açmır, ona görə burada yalnız artıq təsdiqlənmiş stadionlar görünür. Yeni stadion barədə məlumat owner-dən gəlirsə, onun id-si ilə birbaşa verifikasiya əməliyyatı işləyir — endpoint açılan kimi növbə bu səhifəyə əlavə olunacaq."
-        endpoint="GET /api/Moderators/stadiums?status=Pending"
-      >
-        <Button asChild variant="secondary" size="sm">
-          <Link to="/admin/owner-requests">Owner sorğularına bax</Link>
-        </Button>
-      </MissingEndpointNotice>
+      <Card>
+        <CardHeader
+          title="Təsdiq gözləyən stadionlar"
+          description={
+            pendingQuery.isLoading
+              ? 'Yüklənir…'
+              : `${pendingItems.length} stadion moderator qərarı gözləyir`
+          }
+        />
+        <CardBody className="space-y-4">
+          {pendingQuery.isLoading ? (
+            <SkeletonRows rows={3} columns={5} />
+          ) : pendingQuery.isError ? (
+            <ErrorState
+              title="Növbə yüklənmədi"
+              description={errorMessage(pendingQuery.error)}
+              onRetry={() => void pendingQuery.refetch()}
+            />
+          ) : pendingItems.length === 0 ? (
+            <EmptyState
+              icon={<ShieldCheck />}
+              title="Növbə boşdur"
+              description="Hazırda təsdiq gözləyən stadion yoxdur. Owner yeni stadion əlavə edəndə burada görünəcək."
+              compact
+            />
+          ) : (
+            <PendingStadiumsTable
+              stadiums={pendingItems}
+              onDecide={(stadium, status) =>
+                setTarget({ id: stadium.id, name: stadium.name, status })
+              }
+              busyId={verify.isPending ? (target?.id ?? null) : null}
+              busy={verify.isPending}
+            />
+          )}
+        </CardBody>
+      </Card>
 
       <Card>
         <CardHeader
@@ -133,8 +160,10 @@ export default function AdminStadiumsPage() {
           ) : (
             <StadiumModerationTable
               stadiums={visible}
-              onVerify={(stadium, status) => setTarget({ stadium, status })}
-              busyId={verify.isPending ? (target?.stadium.id ?? null) : null}
+              onVerify={(stadium, status) =>
+                setTarget({ id: stadium.id, name: stadium.name, status })
+              }
+              busyId={verify.isPending ? (target?.id ?? null) : null}
               busy={verify.isPending}
             />
           )}
@@ -153,14 +182,12 @@ export default function AdminStadiumsPage() {
       <ConfirmDialog
         open={!!target}
         onOpenChange={(open) => !open && setTarget(null)}
-        title={
-          target?.status === 2 ? 'Stadionu kataloqdan çıxarırsan?' : 'Təsdiq statusunu saxlayırsan?'
-        }
+        title={target?.status === 2 ? 'Stadionu rədd edirsən?' : 'Stadionu təsdiqləyirsən?'}
         description={
           target?.status === 2
-            ? `«${target.stadium.name}» rədd edilmiş kimi işarələnəcək və axtarışdan silinəcək. Owner yenidən müraciət etməlidir.`
+            ? `«${target.name}» rədd edilmiş kimi işarələnəcək və axtarışdan silinəcək. Owner yenidən müraciət etməlidir.`
             : target
-              ? `«${target.stadium.name}» təsdiqlənmiş kimi qeyd olunacaq.`
+              ? `«${target.name}» təsdiqlənmiş kimi qeyd olunacaq.`
               : undefined
         }
         confirmLabel={target?.status === 2 ? 'Bəli, çıxar' : 'Bəli, təsdiqlə'}

@@ -1,4 +1,5 @@
-import { addMinutes, isBefore, parseISO } from 'date-fns'
+import { addMinutes, isBefore } from 'date-fns'
+import { bakuNow, toDate } from '@/utils/format'
 import type { BookingSlot } from '@/types'
 
 export interface SlotView {
@@ -9,12 +10,14 @@ export interface SlotView {
 }
 
 export function buildSlotViews(slots: BookingSlot[]): SlotView[] {
-  const now = new Date()
+  // Backend UTC ("…Z") qaytarır — toDate Bakı divar saatına çevirir,
+  // "keçib" yoxlaması da Bakı "indi"si ilə aparılır.
+  const now = bakuNow()
 
   return slots
     .map((slot) => {
-      const start = parseISO(slot.startTime)
-      const end = parseISO(slot.endTime)
+      const start = toDate(slot.startTime) ?? new Date(Number.NaN)
+      const end = toDate(slot.endTime) ?? new Date(Number.NaN)
       const past = isBefore(start, now)
       return {
         slot,
@@ -47,7 +50,11 @@ export function isRangeAvailable(
   return covered.every((view) => view.state === 'free')
 }
 
-/** PricingService ilə eyni qayda: 18:00–22:00 aralığında başlayan bron 1.5x. */
+/**
+ * PricingService ilə eyni qayda: 18:00–22:00 aralığında başlayan bron 1.5x.
+ * `start` Bakı divar saatı daşıyan Date-dir (buildSlotViews-dan gəlir),
+ * ona görə getHours() burada məhz Bakı saatını qaytarır.
+ */
 export function estimatePrice(pricePerHour: number, start: Date, durationMinutes: number): number {
   const hours = durationMinutes / 60
   const base = pricePerHour * hours

@@ -34,6 +34,7 @@ export const queryKeys = {
     ownerRequests: (page: number, pageSize: number) =>
       ['admin', 'owner-requests', page, pageSize] as const,
     ownerRequestsAll: ['admin', 'owner-requests'] as const,
+    pendingStadiums: ['admin', 'pending-stadiums'] as const,
     stats: ['admin', 'stats'] as const,
     users: (page: number, pageSize: number, search: string) =>
       ['admin', 'users', page, pageSize, search] as const,

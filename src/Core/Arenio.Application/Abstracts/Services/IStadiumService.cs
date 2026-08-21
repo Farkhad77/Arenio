@@ -18,7 +18,8 @@ namespace Arenio.Application.Abstracts.Services
         Task<PagedResult<ViewStadiumDto>> ViewAsync(
     PaginationRequest request,
     CancellationToken cancellationToken);
-      
+        Task<BaseResponse<List<StadiumPendingDto>>> GetPendingStadiumsAsync(
+      CancellationToken cancellationToken = default);
         Task<BaseResponse<StadiumViewDetailDto>> ViewDetailAsync(Guid stadiumId, CancellationToken cancellationToken);
         
         Task<BaseResponse<string?>> ActivateStadiumAsync(StadiumActivateDto dto);

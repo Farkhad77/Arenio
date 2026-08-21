@@ -7,6 +7,7 @@ import type {
   OwnerBookingFilters,
   OwnerStadium,
   PagedResult,
+  PendingStadium,
   StadiumDetail,
   StadiumListItem,
   StadiumSearchDocument,
@@ -78,6 +79,12 @@ export const stadiumService = {
   /** Moderator/Admin: stadionu təsdiqlə və ya rədd et (1 = Verified, 2 = Rejected). */
   async verify(stadiumId: string, verificationStatus: number): Promise<void> {
     await http.patch<unknown>(endpoints.stadiums.verify, { stadiumId, verificationStatus })
+  },
+
+  /** Moderator/Admin: təsdiq gözləyən stadionların növbəsi. */
+  async pending(): Promise<PendingStadium[]> {
+    const data = await http.get<unknown>(endpoints.stadiums.pending)
+    return unwrap<PendingStadium[]>(data) ?? []
   },
 
   async ownerBookings(filters: OwnerBookingFilters): Promise<PagedResult<OwnerBooking>> {
