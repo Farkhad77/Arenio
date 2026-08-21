@@ -595,12 +595,23 @@ namespace Arenio.Persistence.Services
 
             if (filter.Status.HasValue)
                 query = query.Where(x => x.Status == filter.Status.Value);
-
             if (filter.FromDate.HasValue)
-                query = query.Where(x => x.StartDateTime >= filter.FromDate.Value);
+            {
+                var fromDate = DateTime.SpecifyKind(
+                    filter.FromDate.Value,
+                    DateTimeKind.Utc);
+
+                query = query.Where(x => x.StartDateTime >= fromDate);
+            }
 
             if (filter.ToDate.HasValue)
-                query = query.Where(x => x.EndDateTime <= filter.ToDate.Value);
+            {
+                var toDate = DateTime.SpecifyKind(
+                    filter.ToDate.Value,
+                    DateTimeKind.Utc);
+
+                query = query.Where(x => x.EndDateTime <= toDate);
+            }
 
             var pagination = new PaginationRequest
             {
@@ -632,9 +643,9 @@ namespace Arenio.Persistence.Services
 
 
         public async Task<BaseResponse<StadiumBlockedSlotDto>> BlockTimeAsync(
-    Guid stadiumId,
-    StadiumBlockedSlotCreateDto dto,
-    CancellationToken cancellationToken = default)
+      Guid stadiumId,
+      StadiumBlockedSlotCreateDto dto,
+      CancellationToken cancellationToken = default)
         {
             var userId = _currentUser.UserId;
 
@@ -645,8 +656,17 @@ namespace Arenio.Persistence.Services
                     HttpStatusCode.Unauthorized);
             }
 
+            // Normalize DateTime values to UTC
+            var startTime = DateTime.SpecifyKind(
+                dto.StartTime,
+                DateTimeKind.Utc);
+
+            var endTime = DateTime.SpecifyKind(
+                dto.EndTime,
+                DateTimeKind.Utc);
+
             // Date validation
-            if (dto.StartTime >= dto.EndTime)
+            if (startTime >= endTime)
             {
                 return new BaseResponse<StadiumBlockedSlotDto>(
                     "Start time must be earlier than end time.",
@@ -654,14 +674,14 @@ namespace Arenio.Persistence.Services
             }
 
             // Keçmişə block qoyulmasın
-            if (dto.StartTime <= DateTime.UtcNow)
+            if (startTime <= DateTime.UtcNow)
             {
                 return new BaseResponse<StadiumBlockedSlotDto>(
                     "You cannot block a time in the past.",
                     HttpStatusCode.BadRequest);
             }
 
-            // Stadionu idarə etmək icazəsi (owner və ya aktiv işçi)
+            // Stadionu idarə etmək icazəsi
             if (!await _businessAccess.CanManageStadiumAsync(stadiumId))
             {
                 return new BaseResponse<StadiumBlockedSlotDto>(
@@ -673,8 +693,8 @@ namespace Arenio.Persistence.Services
             var hasBooking = await _bookingRepository
                 .GetByFiltered(
                     x => x.StadiumId == stadiumId
-                         && x.StartDateTime < dto.EndTime
-                         && x.EndDateTime > dto.StartTime
+                         && x.StartDateTime < endTime
+                         && x.EndDateTime > startTime
                          && x.Status != BookingStatus.Cancelled,
                     isTracking: false)
                 .AnyAsync(cancellationToken);
@@ -690,8 +710,8 @@ namespace Arenio.Persistence.Services
             var hasBlockedSlot = await _blockedSlotRepository
                 .GetByFiltered(
                     x => x.StadiumId == stadiumId
-                         && x.StartTime < dto.EndTime
-                         && x.EndTime > dto.StartTime,
+                         && x.StartTime < endTime
+                         && x.EndTime > startTime,
                     isTracking: false)
                 .AnyAsync(cancellationToken);
 
@@ -706,8 +726,8 @@ namespace Arenio.Persistence.Services
             {
                 Id = Guid.NewGuid(),
                 StadiumId = stadiumId,
-                StartTime = dto.StartTime,
-                EndTime = dto.EndTime,
+                StartTime = startTime,
+                EndTime = endTime,
                 Reason = dto.Reason,
                 CreatedByUserId = userId
             };
