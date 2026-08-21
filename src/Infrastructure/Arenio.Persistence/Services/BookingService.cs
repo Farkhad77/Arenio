@@ -482,8 +482,13 @@ namespace Arenio.Persistence.Services
             // İş saatı pəncərəsi. Gecə yarısını keçirsə (məs. 10:00 – 02:00)
             // bağlanış NÖVBƏTİ günə düşür — əks halda `current < close` heç vaxt
             // doğru olmur və slot siyahısı boş qayıdır.
-            var windowStart = date.ToDateTime(stadium.OpenTime);
-            var windowEnd = date.ToDateTime(stadium.CloseTime);
+            var windowStart = DateTime.SpecifyKind(
+       date.ToDateTime(stadium.OpenTime),
+       DateTimeKind.Utc);
+
+            var windowEnd = DateTime.SpecifyKind(
+                date.ToDateTime(stadium.CloseTime),
+                DateTimeKind.Utc);
 
             if (windowEnd <= windowStart)
                 windowEnd = windowEnd.AddDays(1);
