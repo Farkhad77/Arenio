@@ -44,12 +44,13 @@ export interface WorkerBusiness {
   stadiums: { id: string; name: string; city: string }[]
 }
 
-/** Owner analitikası — backend-də endpoint yoxdur, bookings-dən hesablanır. */
+/** `GET /api/Analytics/owner` — backend OwnerKpisDto. */
 export interface OwnerKpis {
   totalBookings: number
   todayBookings: number
   upcomingBookings: number
-  pendingBookings: number
+  completedBookings: number
+  cancelledBookings: number
   revenueTotal: number
   revenueThisMonth: number
   occupancyRate: number
@@ -62,6 +63,7 @@ export interface TimeSeriesPoint {
   value: number
 }
 
+/** `GET /api/Analytics/owner` — backend OwnerAnalyticsDto. */
 export interface OwnerAnalytics {
   kpis: OwnerKpis
   revenueByMonth: TimeSeriesPoint[]
@@ -69,4 +71,26 @@ export interface OwnerAnalytics {
   bookingsByWeekday: TimeSeriesPoint[]
   peakHours: TimeSeriesPoint[]
   revenueByStadium: TimeSeriesPoint[]
+}
+
+/** `GET /api/Analytics/platform` — backend PlatformKpisDto (Admin/Moderator). */
+export interface PlatformKpis {
+  totalUsers: number
+  totalOwners: number
+  publishedStadiums: number
+  pendingStadiums: number
+  pendingOwnerRequests: number
+  totalBookings: number
+  confirmedBookings: number
+  completedBookings: number
+  cancelledBookings: number
+  revenueTotal: number
+}
+
+/** `GET /api/Analytics/platform` — backend PlatformAnalyticsDto. */
+export interface PlatformAnalytics {
+  kpis: PlatformKpis
+  bookingsByMonth: TimeSeriesPoint[]
+  revenueByMonth: TimeSeriesPoint[]
+  bookingsByStatus: TimeSeriesPoint[]
 }

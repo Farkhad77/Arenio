@@ -1,14 +1,20 @@
-/** Backend enum: Pending=0, Confirmed=1, Cancelled=2 */
+/**
+ * Backend enum: Pending=0, Confirmed=1, Cancelled=2, Completed=3.
+ * Pending yalnız köhnə sətirlərdə qalıb — owner təsdiqi funksiyası silinib,
+ * yeni bookinqlər dərhal Confirmed yaranır və vaxtı bitəndə background job
+ * onları Completed edir.
+ */
 export const BookingStatus = {
   Pending: 0,
   Confirmed: 1,
   Cancelled: 2,
+  Completed: 3,
 } as const
 export type BookingStatusValue = (typeof BookingStatus)[keyof typeof BookingStatus]
 
 /**
- * UI status modeli. Backend-də yalnız 3 status var; `completed` və `rejected`
- * frontend-də törədilir (bax: utils/booking.ts → resolveBookingState).
+ * UI status modeli. `completed` artıq real backend statusudur;
+ * `rejected` frontend-də törədilir (bax: utils/booking.ts → resolveBookingState).
  */
 export type BookingUiStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'rejected'
 

@@ -1,23 +1,29 @@
-import { Check, Eye, X } from 'lucide-react'
+import { Eye, X } from 'lucide-react'
 import { Button, Table, TableScroller, Td, Th, Tr } from '@/components/ui'
 import { BookingStatusBadge } from '@/components/common/StatusBadge'
 import { BookingStatus } from '@/types'
 import { resolveBookingState } from '@/utils/booking'
-import { formatDate, formatPrice, formatTimeRange } from '@/utils/format'
+import { bakuNow, formatDate, formatPrice, formatTimeRange, toDate } from '@/utils/format'
 import type { OwnerBooking } from '@/types'
 
 export interface OwnerBookingsTableProps {
   bookings: OwnerBooking[]
   busyId: string | null
   onOpen: (booking: OwnerBooking) => void
-  onConfirm: (booking: OwnerBooking) => void
   onReject: (booking: OwnerBooking) => void
 }
 
 type RowActionsProps = Omit<OwnerBookingsTableProps, 'bookings'> & { booking: OwnerBooking }
 
-function RowActions({ booking, busyId, onOpen, onConfirm, onReject }: RowActionsProps) {
-  const isPending = booking.status === BookingStatus.Pending
+function RowActions({ booking, busyId, onOpen, onReject }: RowActionsProps) {
+  // Owner təsdiqi silinib — bookinqlər avtomatik təsdiqlənir. Owner yalnız
+  // hələ başlamamış aktiv bronu səbəb göstərməklə rədd (ləğv) edə bilər.
+  const start = toDate(booking.startDateTime)
+  const canReject =
+    booking.status !== BookingStatus.Cancelled &&
+    booking.status !== BookingStatus.Completed &&
+    !!start &&
+    start > bakuNow()
   const busy = busyId === booking.bookingId
 
   return (
@@ -30,29 +36,17 @@ function RowActions({ booking, busyId, onOpen, onConfirm, onReject }: RowActions
       >
         <Eye />
       </Button>
-      {isPending ? (
-        <>
-          <Button
-            variant="soft"
-            size="sm"
-            loading={busy}
-            onClick={() => onConfirm(booking)}
-            className="min-h-10"
-          >
-            <Check />
-            Təsdiqlə
-          </Button>
-          <Button
-            variant="danger-soft"
-            size="sm"
-            disabled={busy}
-            onClick={() => onReject(booking)}
-            className="min-h-10"
-          >
-            <X />
-            Rədd et
-          </Button>
-        </>
+      {canReject ? (
+        <Button
+          variant="danger-soft"
+          size="sm"
+          disabled={busy}
+          onClick={() => onReject(booking)}
+          className="min-h-10"
+        >
+          <X />
+          Rədd et
+        </Button>
       ) : null}
     </div>
   )
@@ -62,10 +56,9 @@ export function OwnerBookingsTable({
   bookings,
   busyId,
   onOpen,
-  onConfirm,
   onReject,
 }: OwnerBookingsTableProps) {
-  const actionProps = { busyId, onOpen, onConfirm, onReject }
+  const actionProps = { busyId, onOpen, onReject }
 
   return (
     <>

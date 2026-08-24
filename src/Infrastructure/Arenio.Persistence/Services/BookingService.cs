@@ -156,7 +156,8 @@ namespace Arenio.Persistence.Services
             StartDateTime = startUtc,
             EndDateTime = endUtc,
             TotalPrice = price,
-            Status = BookingStatus.Pending
+            // Owner təsdiqi silinib — slot boşdursa booking dərhal təsdiqlənmiş sayılır.
+            Status = BookingStatus.Confirmed
         };
 
         _context.Bookings.Add(booking);
@@ -225,19 +226,6 @@ namespace Arenio.Persistence.Services
                 "Cancelled",
                 true,
                 HttpStatusCode.OK);
-        }
-
-        public async Task<BaseResponse<bool>> ConfirmBookingAsync(Guid id)
-        {
-            var booking = await _context.Bookings.FindAsync(id);
-
-            if (booking == null)
-                return new BaseResponse<bool>("Not found", HttpStatusCode.NotFound);
-
-            booking.Status = BookingStatus.Confirmed;
-            await _context.SaveChangesAsync();
-
-            return new BaseResponse<bool>("Confirmed", true, HttpStatusCode.OK);
         }
 
         public async Task<BaseResponse<List<BookingDto>>> GetUserBookingsAsync(string userId)
@@ -514,8 +502,7 @@ namespace Arenio.Persistence.Services
                 .AsNoTracking()
                 .Where(x =>
                     x.StadiumId == stadiumId &&
-                    (x.Status == BookingStatus.Pending ||
-                     x.Status == BookingStatus.Confirmed) &&
+                    x.Status != BookingStatus.Cancelled &&
                     x.StartDateTime < windowEnd &&
                     x.EndDateTime > windowStart)
                 .ToListAsync();

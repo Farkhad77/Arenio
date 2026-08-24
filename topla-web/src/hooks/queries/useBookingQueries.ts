@@ -68,18 +68,6 @@ export function useOwnerBookings(filters: OwnerBookingFilters, enabled = true) {
   })
 }
 
-export function useConfirmBooking() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (bookingId: string) => bookingService.confirm(bookingId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.bookings.all })
-      toast.success('Rezervasiya təsdiqləndi', 'İstifadəçiyə bildiriş göndərildi.')
-    },
-    onError: (error) => toast.error('Təsdiqlənmədi', errorMessage(error)),
-  })
-}
-
 export function useRejectBooking() {
   const queryClient = useQueryClient()
   return useMutation({

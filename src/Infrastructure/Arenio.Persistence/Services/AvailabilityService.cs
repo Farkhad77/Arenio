@@ -22,10 +22,10 @@ namespace Arenio.Persistence.Services
 
         public async Task<BaseResponse<bool>> IsAvailableAsync(Guid stadiumId, DateTime start, DateTime end)
         {
+            // Ləğv edilməyən hər booking (Pending/Confirmed/Completed) slotu tutur.
             var hasBookingConflict = await _context.Bookings.AnyAsync(x =>
      x.StadiumId == stadiumId &&
-     (x.Status == BookingStatus.Confirmed ||
-      x.Status == BookingStatus.Pending) &&
+     x.Status != BookingStatus.Cancelled &&
      x.StartDateTime < end &&
      x.EndDateTime > start);
 

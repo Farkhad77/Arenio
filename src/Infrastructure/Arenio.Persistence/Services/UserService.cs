@@ -506,26 +506,11 @@ IOptions<FrontendSettings> frontendSettings, IPasswordHasher<User> passwordHashe
             $"{_frontendSettings.ResetPasswordUrl}" +
             $"?userId={user.Id}" +
             $"&token={encodedToken}";
+            // DİQQƏT: bir çox poçt müştərisi <head><style> blokunu silir —
+            // düymənin stili inline verilməlidir ki, hər yerdə düzgün görünsün.
             var body = $@"
 <html>
-<head>
-    <style>
-        body {{
-            font-family: Arial, sans-serif;
-        }}
-
-        .button {{
-            display: inline-block;
-            padding: 12px 20px;
-            background-color: #2563eb;
-            color: white !important;
-            text-decoration: none;
-            border-radius: 6px;
-            font-weight: bold;
-        }}
-    </style>
-</head>
-<body>
+<body style='font-family: Arial, sans-serif;'>
 
 <h2>Arenio Password Reset</h2>
 
@@ -537,7 +522,9 @@ Click the button below to continue.
 </p>
 
 <p>
-    <a class='button' href='{resetLink}'>
+    <a href='{resetLink}'
+       style='display: inline-block; padding: 12px 20px; background-color: #2563eb;
+              color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;'>
         Reset Password
     </a>
 </p>
@@ -602,6 +589,13 @@ This link will expire according to the ASP.NET Identity token lifetime.
                     errors,
                     HttpStatusCode.BadRequest);
             }
+
+            // Şifrə dəyişən kimi köhnə sessiyaların davamı mümkün olmasın:
+            // refresh token ləğv edilir, security stamp yenilənir (mövcud
+            // access tokenlər TokenBlacklistMiddleware-dəki stamp yoxlaması ilə düşür).
+            user.RefreshToken = null;
+            user.RefreshTokenExpiryDate = null;
+
             await _userManager.UpdateSecurityStampAsync(user);
             return new BaseResponse<string?>(
             null,

@@ -1,9 +1,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ownerRequestService, stadiumService, workerService } from '@/services'
+import { analyticsService, ownerRequestService, stadiumService, workerService } from '@/services'
+import type { AnalyticsPeriod } from '@/services/analyticsService'
 import { queryKeys } from '@/hooks/queryKeys'
 import { toast } from '@/hooks/useToast'
 import { errorMessage } from '@/api'
 import type { BlockedSlotCreatePayload } from '@/types'
+
+/**
+ * Owner analitikası — `GET /api/Analytics/owner`.
+ * Dövr verilməzsə backend son 6 ayı qaytarır (Bakı təqvimi ilə).
+ */
+export function useOwnerAnalytics(period?: AnalyticsPeriod) {
+  return useQuery({
+    queryKey: [
+      ...queryKeys.owner.analytics,
+      period?.fromDate ?? null,
+      period?.toDate ?? null,
+    ],
+    queryFn: () => analyticsService.owner(period),
+    staleTime: 30_000,
+  })
+}
 
 export function useMyOwnerRequest(enabled = true) {
   return useQuery({
