@@ -29,4 +29,9 @@ export const moderationService = {
   async unblockUser(userId: string): Promise<void> {
     await http.put<unknown>(endpoints.moderation.unblockUser(userId), {})
   },
+
+  /** Yalnız Admin: e-poçta görə istifadəçiyə Moderator rolu verir. */
+  async assignModerator(email: string): Promise<void> {
+    await http.post<unknown>(endpoints.moderation.assignModerator, { email })
+  },
 }

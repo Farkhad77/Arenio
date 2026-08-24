@@ -204,6 +204,19 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 // CORS başlıqsız qayıdır və brauzer frontend-ə yalnız "Network Error" göstərir.
 app.UseCors("DefaultCors");
 
+// Yüklənən stadion şəkilləri {ContentRoot}/Storage qovluğuna yazılır və
+// /Storage/... URL-i ilə serve olunur (frontend mediaUrl() və Vite proxy-si
+// məhz /Storage yolunu gözləyir). Qovluq yoxdursa yaradılır ki, ilk işə
+// salınmada UseStaticFiles exception atmasın.
+var storageRoot = Path.Combine(app.Environment.ContentRootPath, "Storage");
+Directory.CreateDirectory(storageRoot);
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(storageRoot),
+    RequestPath = "/Storage"
+});
+
 app.UseRateLimiter();
 
 // DİQQƏT — Development-də HTTPS yönləndirməsi QƏSDƏN söndürülüb.

@@ -21,41 +21,51 @@ namespace Arenio.Persistence.Services
 
     private readonly StorageSettings _storageSettings;
     private readonly IImageValidator _validator;
+    private readonly Microsoft.Extensions.Hosting.IHostEnvironment _environment;
 
     public FileService(
         IImageValidator validator,
-        IOptions<StorageSettings> storageSettings)
+        IOptions<StorageSettings> storageSettings,
+        Microsoft.Extensions.Hosting.IHostEnvironment environment)
     {
         _validator = validator;
         _storageSettings = storageSettings.Value;
+        // ContentRootPath istifadə olunur: Directory.GetCurrentDirectory() tətbiqin
+        // haradan işə salınmasından asılıdır və UseStaticFiles ilə uyğunsuz düşə bilər.
+        _environment = environment;
     }
-       
+
         public async Task<List<string>> UploadAsync(List<IFormFile> files)
         {
-
-           
             var result = new List<string>();
 
             var root = Path.Combine(
-                Directory.GetCurrentDirectory(),
+                _environment.ContentRootPath,
                 _storageSettings.RootPath,
                 _storageSettings.StadiumFolder);
 
             if (!Directory.Exists(root))
                 Directory.CreateDirectory(root);
 
+            // Əvvəl BÜTÜN fayllar yoxlanılır — biri keçməsə heç nə diskə yazılmır
+            // (yarımçıq batch-dən yetim fayllar qalmasın).
             foreach (var file in files)
             {
                 await _validator.ValidateAsync(file);
+            }
 
+            foreach (var file in files)
+            {
                 var fileName = $"{Guid.NewGuid()}.webp";
 
                 var fullPath = Path.Combine(root, fileName);
 
                 await SaveAsWebp(file, fullPath);
 
+                // DB-də saxlanan nisbi yol serve olunan URL ilə eynidir:
+                // "Storage/Stadiums/xxx.webp" → GET /Storage/Stadiums/xxx.webp
                 result.Add(
-                    $"{_storageSettings.StadiumFolder}/{fileName}");
+                    $"{_storageSettings.RootPath}/{_storageSettings.StadiumFolder}/{fileName}");
             }
 
             return result;
@@ -94,10 +104,22 @@ namespace Arenio.Persistence.Services
             if (string.IsNullOrWhiteSpace(relativePath))
                 return Task.CompletedTask;
 
+            var normalized = relativePath
+                .Replace('\\', '/')
+                .TrimStart('/');
+
+            // Yeni format: "Storage/Stadiums/x.webp" (RootPath daxildir).
+            // Köhnə format: "Stadiums/x.webp" — geriyə uyğunluq üçün RootPath əlavə olunur.
+            if (!normalized.StartsWith(
+                    $"{_storageSettings.RootPath}/",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                normalized = $"{_storageSettings.RootPath}/{normalized}";
+            }
+
             var fullPath = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                _storageSettings.RootPath,
-                relativePath);
+                _environment.ContentRootPath,
+                normalized.Replace('/', Path.DirectorySeparatorChar));
 
             if (File.Exists(fullPath))
             {

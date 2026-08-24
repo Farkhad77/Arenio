@@ -60,6 +60,16 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
+        [HttpPost("users/assign-moderator")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AssignModerator(
+            [FromBody] AssignModeratorDto dto)
+        {
+            var response = await _moderatorService.AssignModeratorRoleAsync(dto);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
+
         [HttpPut("users/{userId}/block")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> BlockUser(

@@ -71,6 +71,8 @@ export const endpoints = {
     rejectOwnerRequest: (id: string) => `/api/Moderators/owner-requests/${id}/reject`,
     blockUser: (userId: string) => `/api/Moderators/users/${userId}/block`,
     unblockUser: (userId: string) => `/api/Moderators/users/${userId}/unblock`,
+    // Yalnız Admin: e-poçta görə istifadəçiyə Moderator rolu verir
+    assignModerator: '/api/Moderators/users/assign-moderator',
   },
   workers: {
     assign: '/api/Workers/assign',

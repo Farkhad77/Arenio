@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Clock, Info, KeyRound, Lock, LogOut, Mail, ShieldCheck, User } from 'lucide-react'
+import { Info, KeyRound, Lock, LogOut, Mail, ShieldCheck, User } from 'lucide-react'
 import {
   Avatar,
   Badge,
@@ -15,7 +15,6 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { ROLE_LABELS } from '@/utils/constants'
-import { formatDateTime, instantToBakuWall } from '@/utils/format'
 
 function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
   return (
@@ -99,14 +98,6 @@ export default function ProfilePage() {
               icon={<ShieldCheck />}
               label="Rollar"
               value={user.roles.map((role) => ROLE_LABELS[role]).join(' · ')}
-            />
-            <InfoRow
-              icon={<Clock />}
-              label="Sessiyanın bitmə vaxtı"
-              value={
-                // expiresAt epoch anıdır — Bakı divar saatına çevirib göstəririk.
-                user.expiresAt ? formatDateTime(instantToBakuWall(new Date(user.expiresAt))) : '—'
-              }
             />
           </dl>
 

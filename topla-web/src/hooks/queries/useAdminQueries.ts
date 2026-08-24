@@ -37,6 +37,22 @@ export function useRejectOwnerRequest() {
   })
 }
 
+/** Yalnız Admin: e-poçta görə istifadəçiyə Moderator rolu verir. */
+export function useAssignModerator() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) => moderationService.assignModerator(email),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] })
+      toast.success(
+        'Moderator təyin edildi',
+        'Rol istifadəçinin növbəti girişindən sonra qüvvəyə minir.',
+      )
+    },
+    onError: (error) => toast.error('Rol verilmədi', errorMessage(error)),
+  })
+}
+
 export function useBlockUser() {
   const queryClient = useQueryClient()
   return useMutation({

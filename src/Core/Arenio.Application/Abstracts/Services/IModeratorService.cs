@@ -32,6 +32,8 @@ namespace Arenio.Application.Abstracts.Services
         Task<BaseResponse<string?>> BlockUserAsync(string userId, UserBlockDto dto);
 
         Task<BaseResponse<string?>> UnblockUserAsync(string userId);
+
+        Task<BaseResponse<string?>> AssignModeratorRoleAsync(AssignModeratorDto dto);
         
         #endregion
 
