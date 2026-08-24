@@ -3,7 +3,12 @@ import { ClipboardList, Ticket, UserCheck } from 'lucide-react'
 import { Button, InlineNote } from '@/components/ui'
 import { AdminPageHeader } from '@/features/admin/AdminPageHeader'
 import { MissingEndpointNotice } from '@/features/admin/MissingEndpointNotice'
-import { BlockUserCard, UnblockUserCard } from '@/features/admin/UserModerationCards'
+import {
+  AssignModeratorCard,
+  BlockUserCard,
+  UnblockUserCard,
+} from '@/features/admin/UserModerationCards'
+import { RoleGate } from '@/components/common/RoleGate'
 import { usePageMeta } from '@/hooks/usePageMeta'
 
 const ID_SOURCES = [
@@ -69,6 +74,10 @@ export default function AdminUsersPage() {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <BlockUserCard />
         <UnblockUserCard />
+        {/* Endpoint yalnız Admin-ə açıqdır — moderatora kartı göstərmirik */}
+        <RoleGate roles={['Admin']}>
+          <AssignModeratorCard />
+        </RoleGate>
       </div>
 
       <div className="rounded-lg border border-line bg-surface p-5">

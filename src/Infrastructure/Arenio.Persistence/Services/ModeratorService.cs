@@ -257,6 +257,76 @@ namespace Arenio.Persistence.Services
                 "User blocked successfully.",
                 HttpStatusCode.OK);
         }
+
+        public async Task<BaseResponse<string?>> AssignModeratorRoleAsync(AssignModeratorDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Email))
+            {
+                return new BaseResponse<string?>(
+                    "Email is required.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            var user = await _userManager.FindByEmailAsync(dto.Email.Trim());
+
+            if (user is null)
+            {
+                return new BaseResponse<string?>(
+                    "User not found.",
+                    HttpStatusCode.NotFound);
+            }
+
+            if (await _userManager.IsInRoleAsync(user, UserRole.Admin.ToString()))
+            {
+                return new BaseResponse<string?>(
+                    "This user is an admin — role cannot be changed.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            if (await _userManager.IsInRoleAsync(user, UserRole.Moderator.ToString()))
+            {
+                return new BaseResponse<string?>(
+                    "User is already a moderator.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // ApproveOwnerRequest ilə eyni konvensiya: baza "User" rolu çıxarılır,
+            // yeni rol əlavə olunur.
+            if (await _userManager.IsInRoleAsync(user, UserRole.User.ToString()))
+            {
+                var removeResult = await _userManager.RemoveFromRoleAsync(
+                    user,
+                    UserRole.User.ToString());
+
+                if (!removeResult.Succeeded)
+                {
+                    return new BaseResponse<string?>(
+                        "Failed to update user roles.",
+                        HttpStatusCode.BadRequest);
+                }
+            }
+
+            var addResult = await _userManager.AddToRoleAsync(
+                user,
+                UserRole.Moderator.ToString());
+
+            if (!addResult.Succeeded)
+            {
+                var errors = string.Join(
+                    " | ",
+                    addResult.Errors.Select(e => e.Description));
+
+                return new BaseResponse<string?>(
+                    errors,
+                    HttpStatusCode.BadRequest);
+            }
+
+            // Qeyd: rollar JWT-də saxlanıldığı üçün dəyişiklik istifadəçinin
+            // NÖVBƏTİ girişindən (yeni tokendən) sonra qüvvəyə minir.
+            return new BaseResponse<string?>(
+                "Moderator role assigned successfully.",
+                HttpStatusCode.OK);
+        }
         public async Task<BaseResponse<string?>> UnblockUserAsync(string userId)
         {
             var user = await _userManager.FindByIdAsync(userId);

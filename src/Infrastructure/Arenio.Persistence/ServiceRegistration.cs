@@ -47,6 +47,10 @@ namespace Arenio.Persistence
 
             services.AddScoped<IFileService, FileService>();
 
+            // DİQQƏT: bu qeydiyyat olmadan StadiumImageController yaradıla bilmir və
+            // bütün /api/StadiumImage sorğuları 500 qaytarır.
+            services.AddScoped<IStadiumImageService, StadiumImageService>();
+
             services.AddScoped<IBusinessAccessService, BusinessAccessService>();
             services.AddScoped<IWorkerService, WorkerService>();
 

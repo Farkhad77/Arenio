@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 namespace Arenio.Persistence.Services
 {
     using Arenio.Persistence.Abstracts;
+    using FluentValidation;
     using Microsoft.AspNetCore.Http;
     using SixLabors.ImageSharp;
     using SixLabors.ImageSharp.Formats;
@@ -39,7 +40,7 @@ namespace Arenio.Persistence.Services
         public async Task ValidateAsync(IFormFile file)
         {
             if (file is null)
-                throw new Exception("File not found.");
+                throw new ValidationException("File not found.");
 
             ValidateLength(file);
             ValidateExtension(file);
@@ -65,29 +66,29 @@ namespace Arenio.Persistence.Services
             using var image = await Image.LoadAsync(options, stream);
 
             if (image.Width < MinWidth)
-                throw new Exception($"Minimum width is {MinWidth}px.");
+                throw new ValidationException($"Minimum width is {MinWidth}px.");
 
             if (image.Height < MinHeight)
-                throw new Exception($"Minimum height is {MinHeight}px.");
+                throw new ValidationException($"Minimum height is {MinHeight}px.");
 
             if (image.Width > MaxWidth)
-                throw new Exception($"Maximum width is {MaxWidth}px.");
+                throw new ValidationException($"Maximum width is {MaxWidth}px.");
 
             if (image.Height > MaxHeight)
-                throw new Exception($"Maximum height is {MaxHeight}px.");
+                throw new ValidationException($"Maximum height is {MaxHeight}px.");
 
             long pixels = (long)image.Width * image.Height;
 
             if (pixels > MaxPixels)
-                throw new Exception("Image resolution is too large.");
+                throw new ValidationException("Image resolution is too large.");
         }
         private static void ValidateLength(IFormFile file)
         {
             if (file.Length == 0)
-                throw new Exception("Empty file.");
+                throw new ValidationException("Empty file.");
 
             if (file.Length > MaxFileSize)
-                throw new Exception("Maximum size is 5 MB.");
+                throw new ValidationException("Maximum size is 5 MB.");
         }
 
         private static void ValidateExtension(IFormFile file)
@@ -96,13 +97,13 @@ namespace Arenio.Persistence.Services
                 Path.GetExtension(file.FileName).ToLowerInvariant();
 
             if (!AllowedExtensions.Contains(extension))
-                throw new Exception("Invalid extension.");
+                throw new ValidationException("Invalid extension.");
         }
 
         private static void ValidateContentType(IFormFile file)
         {
             if (!AllowedContentTypes.Contains(file.ContentType))
-                throw new Exception("Invalid content type.");
+                throw new ValidationException("Invalid content type.");
         }
 
         private static async Task ValidateSignature(Stream stream)
@@ -120,7 +121,7 @@ namespace Arenio.Persistence.Services
             if (IsWebP(header))
                 return;
 
-            throw new Exception("Invalid image.");
+            throw new ValidationException("Invalid image.");
         }
 
         private static bool IsJpeg(byte[] b)

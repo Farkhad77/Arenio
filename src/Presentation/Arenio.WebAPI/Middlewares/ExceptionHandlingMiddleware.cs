@@ -27,6 +27,19 @@ namespace Arenio.WebAPI.Middlewares
             {
                 await _next(context);
             }
+            catch (FluentValidation.ValidationException ex)
+            {
+                // Biznes/validasiya xətaları (məs. şəkil ölçüsü/formatı) 500 kimi
+                // maskalanmasın — istifadəçi real səbəbi görsün.
+                context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
+                context.Response.ContentType = "application/json";
+
+                var badRequest = new BaseResponse<string?>(
+                    ex.Message,
+                    HttpStatusCode.BadRequest);
+
+                await context.Response.WriteAsync(JsonSerializer.Serialize(badRequest));
+            }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unhandled exception for {Path}", context.Request.Path);

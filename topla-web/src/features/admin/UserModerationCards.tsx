@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Ban, LockOpen } from 'lucide-react'
+import { Ban, LockOpen, ShieldPlus } from 'lucide-react'
 import {
   Button,
   Card,
@@ -13,7 +13,7 @@ import {
   Input,
   Textarea,
 } from '@/components/ui'
-import { useBlockUser, useUnblockUser } from '@/hooks/queries/useAdminQueries'
+import { useAssignModerator, useBlockUser, useUnblockUser } from '@/hooks/queries/useAdminQueries'
 
 // Backend id-ləri GUID-dir, amma formatı sərt yoxlamırıq ki, düzgün dəyər səhvən rədd olunmasın.
 const blockSchema = z.object({
@@ -30,6 +30,11 @@ const unblockSchema = z.object({
   userId: z.string().trim().min(8, 'İstifadəçi id-sini tam yapışdır'),
 })
 type UnblockFormValues = z.infer<typeof unblockSchema>
+
+const assignModeratorSchema = z.object({
+  email: z.string().trim().email('Düzgün e-poçt ünvanı yaz'),
+})
+type AssignModeratorFormValues = z.infer<typeof assignModeratorSchema>
 
 function IdSummary({ label, value }: { label: string; value: string }) {
   return (
@@ -195,6 +200,84 @@ export function UnblockUserCard() {
         onConfirm={confirm}
       >
         {pending ? <IdSummary label="İstifadəçi" value={pending.userId} /> : null}
+      </ConfirmDialog>
+    </Card>
+  )
+}
+
+/** Yalnız Admin görür: e-poçta görə istifadəçiyə Moderator rolu verir. */
+export function AssignModeratorCard() {
+  const assignModerator = useAssignModerator()
+  const [pending, setPending] = useState<AssignModeratorFormValues | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AssignModeratorFormValues>({
+    resolver: zodResolver(assignModeratorSchema),
+    defaultValues: { email: '' },
+  })
+
+  const confirm = () => {
+    if (!pending) return
+    assignModerator.mutate(pending.email, {
+      onSuccess: () => reset({ email: '' }),
+      onSettled: () => setPending(null),
+    })
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Moderator təyin et"
+        description="İstifadəçi e-poçtuna görə tapılır və ona Moderator rolu verilir."
+      />
+      <CardBody>
+        <form
+          className="space-y-4"
+          onSubmit={handleSubmit((values) => setPending(values))}
+          noValidate
+        >
+          <Field
+            label="İstifadəçi e-poçtu"
+            required
+            error={errors.email?.message}
+            hint="Rol dəyişikliyi istifadəçinin növbəti girişindən sonra qüvvəyə minir."
+          >
+            {({ id, describedBy, invalid }) => (
+              <Input
+                id={id}
+                type="email"
+                aria-describedby={describedBy}
+                invalid={invalid}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="istifadeci@nümunə.az"
+                {...register('email')}
+              />
+            )}
+          </Field>
+
+          <Button type="submit" loading={assignModerator.isPending}>
+            <ShieldPlus aria-hidden="true" />
+            Moderator et
+          </Button>
+        </form>
+      </CardBody>
+
+      <ConfirmDialog
+        open={!!pending}
+        onOpenChange={(open) => !open && setPending(null)}
+        title="Moderator rolu verirsən?"
+        description="Bu istifadəçi moderasiya panelinə giriş əldə edəcək: owner sorğuları, stadion təsdiqi və rəy moderasiyası."
+        confirmLabel="Bəli, moderator et"
+        tone="primary"
+        loading={assignModerator.isPending}
+        onConfirm={confirm}
+      >
+        {pending ? <IdSummary label="E-poçt" value={pending.email} /> : null}
       </ConfirmDialog>
     </Card>
   )
