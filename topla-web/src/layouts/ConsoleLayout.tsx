@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Sheet,
-  SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
