@@ -115,7 +115,7 @@ export const stadiumService = {
     await http.delete<unknown>(endpoints.stadiums.unblock(blockedSlotId))
   },
 
-  /** Elasticsearch — yalnız ad/şəhər/təsvir üzrə axtarır. */
+  /** Axtarış (backend-də PostgreSQL üzərində) — ad/şəhər/təsvir üzrə. */
   async search(query: string): Promise<StadiumSearchDocument[]> {
     if (!query.trim()) return []
     const data = await http.get<unknown>(endpoints.search, { params: { q: query } })

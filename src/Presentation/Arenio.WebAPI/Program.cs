@@ -13,8 +13,6 @@ using StackExchange.Redis;
 using Arenio.WebAPI.Middlewares;
 using Microsoft.Extensions.Options;
 using RabbitMQ.Client;
-using Elastic.Clients.Elasticsearch;
-using Arenio.Persistence.ElasticSearch;
 using Arenio.Persistence.Seeders;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
@@ -154,17 +152,6 @@ builder.Services.AddSingleton<IConnection>(sp =>
 
     return factory.CreateConnection();
 });
-builder.Services.Configure<ElasticSearchSettings>(
-    builder.Configuration.GetSection("ElasticSearch"));
-
-builder.Services.AddSingleton(sp =>
-{
-    var settings = sp.GetRequiredService<IOptions<ElasticSearchSettings>>().Value;
-
-    var client = new ElasticsearchClient(new Uri(settings.Url));
-
-    return client;
-});
 builder.Services.AddRateLimiter(options =>
 {
     options.AddFixedWindowLimiter("ForgotPasswordPolicy", limiterOptions =>
@@ -185,8 +172,6 @@ builder.Services.RegisterService();
 
 var app = builder.Build();
 
-
-await ElasticIndexInitializer.InitializeAsync(app.Services);
 
 // "Worker" sistem rolunu və permission-larını təmin et
 await WorkerRoleSeeder.SeedAsync(app.Services);

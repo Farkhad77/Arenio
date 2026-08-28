@@ -8,16 +8,22 @@ namespace Arenio.WebAPI.Controllers
     [ApiController]
     public class SearchController : ControllerBase
     {
-        private readonly IElasticSearchService _elasticSearchService;
-        public SearchController(IElasticSearchService elasticSearchService)
+        // Elasticsearch layihədən çıxarılıb — axtarış birbaşa PostgreSQL
+        // üzərində aparılır (StadiumService.SearchAsync). Cavab forması
+        // əvvəlki ilə eynidir, frontend dəyişmir.
+        private readonly IStadiumService _stadiumService;
+
+        public SearchController(IStadiumService stadiumService)
         {
-            _elasticSearchService = elasticSearchService;
-                
+            _stadiumService = stadiumService;
         }
+
         [HttpGet("search")]
-        public async Task<IActionResult> Search(string q)
+        public async Task<IActionResult> Search(
+            string q,
+            CancellationToken cancellationToken)
         {
-            var result = await _elasticSearchService.SearchAsync(q);
+            var result = await _stadiumService.SearchAsync(q, cancellationToken);
 
             return Ok(result);
         }
