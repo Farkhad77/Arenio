@@ -21,6 +21,12 @@ using Arenio.Application.Validations.BookingValidations;
 using Arenio.WebAPI.Filters;
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddJsonFile(
+    "secrets.json",
+    optional: true,
+    reloadOnChange: false
+);
+
 // Add services to the container.
 
 builder.Services.AddControllers(options =>
