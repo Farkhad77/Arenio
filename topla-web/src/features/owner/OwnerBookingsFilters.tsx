@@ -11,7 +11,7 @@ import {
   SimpleSelect,
 } from '@/components/ui'
 
-export type BookingStatusFilter = 'all' | 'pending' | 'confirmed' | 'cancelled'
+export type BookingStatusFilter = 'all' | 'confirmed' | 'completed' | 'cancelled'
 
 export interface OwnerBookingsFilterState {
   status: BookingStatusFilter
@@ -57,8 +57,8 @@ export function OwnerBookingsFilters({
             ariaLabel="Status üzrə filtr"
             options={[
               { value: 'all', label: 'Hamısı' },
-              { value: 'pending', label: 'Gözləyir' },
               { value: 'confirmed', label: 'Təsdiqlənib' },
+              { value: 'completed', label: 'Tamamlanıb' },
               { value: 'cancelled', label: 'Ləğv edilib' },
             ]}
           />

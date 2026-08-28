@@ -35,7 +35,6 @@ export const endpoints = {
   bookings: {
     create: '/api/Booking',
     cancel: (id: string) => `/api/Booking/cancel/${id}`,
-    confirm: (id: string) => `/api/Booking/confirm/${id}`,
     reject: (id: string) => `/api/Booking/${id}/reject`,
     byId: (id: string) => `/api/Booking/${id}`,
     byUser: (userId: string) => `/api/Booking/user/${userId}`,
@@ -85,4 +84,10 @@ export const endpoints = {
     permissions: '/api/Roles/permissions',
   },
   search: '/api/Search/search',
+  analytics: {
+    /** Owner/Worker: biznes analitikası (fromDate/toDate — Bakı təqvim günləri). */
+    owner: '/api/Analytics/owner',
+    /** Admin/Moderator: platforma analitikası. */
+    platform: '/api/Analytics/platform',
+  },
 } as const

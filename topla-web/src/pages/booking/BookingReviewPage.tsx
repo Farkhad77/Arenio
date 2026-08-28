@@ -207,8 +207,8 @@ export default function BookingReviewPage() {
       ) : null}
 
       <InlineNote tone="brand" icon={<CheckCircle2 />} className="mt-4">
-        Rezervasiya göndəriləndən sonra stadion sahibi onu təsdiqləyir. Statusu «Rezervasiyalarım»
-        bölməsindən izləyə bilərsən.
+        Slot boşdursa rezervasiya dərhal təsdiqlənir — əlavə gözləmə yoxdur. Statusu
+        «Rezervasiyalarım» bölməsindən izləyə bilərsən.
       </InlineNote>
 
       <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">

@@ -37,14 +37,6 @@ namespace Arenio.WebAPI.Controllers
             return Ok(result);
         }
 
-        [HttpPost("confirm/{id}")]
-        [Authorize (Policy = Permissions.Booking.Approve)]
-        public async Task<IActionResult> Confirm(Guid id)
-        {
-            var result = await _bookingService.ConfirmBookingAsync(id);
-            return Ok(result);
-        }
-
         [HttpGet("user/{userId}")]
         [Authorize(Policy = Permissions.Booking.GetUserBookings)]
         public async Task<IActionResult> GetUserBookings(string userId)

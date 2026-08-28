@@ -1,6 +1,4 @@
-import { bookingService } from './bookingService'
-import { moderationService } from './moderationService'
-import { stadiumService } from './stadiumService'
+import { analyticsService } from './analyticsService'
 import { FEATURES } from '@/utils/constants'
 import type { PagedResult, StadiumListItem, UserSummary } from '@/types'
 import { emptyPage } from '@/types'
@@ -36,18 +34,19 @@ export const adminService = {
     return []
   },
 
-  /** Platforma statistikası — mövcud olan real endpoint-lərdən yığılır. */
+  /**
+   * Platforma statistikası — artıq real `GET /api/Analytics/platform`
+   * endpoint-indən gəlir. Köhnə sahə adları saxlanılıb ki, mövcud səhifələr
+   * dəyişmədən işləsin; tam analitika `analytics` sahəsindədir.
+   */
   async platformStats() {
-    const [requests, bookings, stadiums] = await Promise.all([
-      moderationService.ownerRequests(1, 1).catch(() => emptyPage(1)),
-      bookingService.all(1, 1).catch(() => emptyPage(1)),
-      stadiumService.list(1, 1).catch(() => emptyPage(1)),
-    ])
+    const analytics = await analyticsService.platform()
 
     return {
-      pendingOwnerRequests: requests.totalCount,
-      totalBookings: bookings.totalCount,
-      publishedStadiums: stadiums.totalCount,
+      pendingOwnerRequests: analytics.kpis.pendingOwnerRequests,
+      totalBookings: analytics.kpis.totalBookings,
+      publishedStadiums: analytics.kpis.publishedStadiums,
+      analytics,
     }
   },
 }

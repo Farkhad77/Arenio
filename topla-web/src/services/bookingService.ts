@@ -44,10 +44,6 @@ export const bookingService = {
     await http.post<unknown>(endpoints.bookings.cancel(id), {})
   },
 
-  async confirm(id: string): Promise<void> {
-    await http.post<unknown>(endpoints.bookings.confirm(id), {})
-  },
-
   async reject(id: string, rejectReason: string): Promise<void> {
     await http.patch<unknown>(endpoints.bookings.reject(id), { rejectReason })
   },

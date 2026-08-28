@@ -53,11 +53,13 @@ namespace Arenio.Persistence
 
             services.AddScoped<IBusinessAccessService, BusinessAccessService>();
             services.AddScoped<IWorkerService, WorkerService>();
+            services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 
             #endregion
             services.AddSingleton<IRabbitPublisher, RabbitPublisher>();
             services.AddHostedService<OutboxProcessor>();
+            services.AddHostedService<BookingCompletionJob>();
             services.AddHostedService<BookingRejectedConsumer>();
             services.AddHostedService<BookingDeletedConsumer>();
             services.AddScoped<IForgotPasswordRateLimiterService, ForgotPasswordRateLimiterService>();

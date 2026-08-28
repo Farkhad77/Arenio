@@ -31,11 +31,11 @@ export default function BookingSuccessPage() {
       </div>
 
       <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink-900">
-        Rezervasiya göndərildi
+        Rezervasiya təsdiqləndi
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-500">
         {state.stadiumName ? <span className="font-semibold text-ink-700">{state.stadiumName}</span> : 'Meydança'}{' '}
-        üçün müraciətin stadion sahibinə çatdı. Təsdiq gözlənilir.
+        üçün bronun hazırdır — slot sənin adına bağlandı.
       </p>
 
       <Card className="mt-6 text-left">
@@ -77,8 +77,8 @@ export default function BookingSuccessPage() {
 
           <div className="flex items-center justify-between gap-4">
             <span className="text-ink-500">Status</span>
-            <Badge tone="warning" dot>
-              Təsdiq gözlənilir
+            <Badge tone="success" dot>
+              Təsdiqlənib
             </Badge>
           </div>
 

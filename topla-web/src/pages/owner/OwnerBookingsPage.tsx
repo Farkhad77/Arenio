@@ -16,11 +16,7 @@ import { OwnerBookingsFilters } from '@/features/owner/OwnerBookingsFilters'
 import { RejectBookingDialog } from '@/features/owner/RejectBookingDialog'
 import { BookingDetailDialog } from '@/features/owner/BookingDetailDialog'
 import { useOwnerStadiums } from '@/features/owner/useOwnerStadiums'
-import {
-  useConfirmBooking,
-  useOwnerBookings,
-  useRejectBooking,
-} from '@/hooks/queries/useBookingQueries'
+import { useOwnerBookings, useRejectBooking } from '@/hooks/queries/useBookingQueries'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { errorMessage } from '@/api'
 import { BookingStatus } from '@/types'
@@ -35,8 +31,8 @@ const PAGE_SIZE = 15
 
 const STATUS_VALUES: Record<BookingStatusFilter, BookingStatusValue | null> = {
   all: null,
-  pending: BookingStatus.Pending,
   confirmed: BookingStatus.Confirmed,
+  completed: BookingStatus.Completed,
   cancelled: BookingStatus.Cancelled,
 }
 
@@ -52,14 +48,12 @@ export default function OwnerBookingsPage() {
   usePageMeta({ title: 'Rezervasiyalar — Biznes paneli' })
 
   const stadiums = useOwnerStadiums()
-  const confirmBooking = useConfirmBooking()
   const rejectBooking = useRejectBooking()
 
   const [ui, setUi] = useState<OwnerBookingsFilterState>(INITIAL_FILTERS)
   const [page, setPage] = useState(1)
   const [detailTarget, setDetailTarget] = useState<OwnerBooking | null>(null)
   const [rejectTarget, setRejectTarget] = useState<OwnerBooking | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
 
   // Hər filtr dəyişikliyi səhifəni birinci səhifəyə qaytarır.
   function patchFilters(patch: Partial<OwnerBookingsFilterState>) {
@@ -103,17 +97,6 @@ export default function OwnerBookingsPage() {
     setPage(1)
   }
 
-  async function handleConfirm(booking: OwnerBooking) {
-    setBusyId(booking.bookingId)
-    try {
-      await confirmBooking.mutateAsync(booking.bookingId)
-    } catch {
-      // Xəta mutation hook-unda toast kimi göstərilir.
-    } finally {
-      setBusyId(null)
-    }
-  }
-
   async function handleReject(booking: OwnerBooking, reason: string) {
     try {
       await rejectBooking.mutateAsync({ bookingId: booking.bookingId, reason })
@@ -127,7 +110,7 @@ export default function OwnerBookingsPage() {
     <div className="space-y-5">
       <OwnerPageHeader
         title="Rezervasiyalar"
-        description="Gələn sorğuları təsdiqlə və ya səbəb göstərərək rədd et."
+        description="Bronlar avtomatik təsdiqlənir; lazım olsa başlamamış bronu səbəb göstərərək rədd et."
       />
 
       <OwnerBookingsFilters
@@ -179,9 +162,8 @@ export default function OwnerBookingsPage() {
           ) : (
             <OwnerBookingsTable
               bookings={visible}
-              busyId={busyId}
+              busyId={rejectBooking.isPending ? (rejectTarget?.bookingId ?? null) : null}
               onOpen={setDetailTarget}
-              onConfirm={(booking) => void handleConfirm(booking)}
               onReject={setRejectTarget}
             />
           )}

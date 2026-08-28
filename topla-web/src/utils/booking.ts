@@ -2,8 +2,10 @@ import { BookingStatus, type BookingStatusValue, type BookingUiStatus } from '@/
 import { bakuNow, toDate } from './format'
 
 /**
- * Backend statusu 3 dəyərlidir (Pending/Confirmed/Cancelled).
- * "Tamamlandı" bitmə vaxtından, "Rədd edildi" isə ləğv səbəbindən törədilir.
+ * Backend statusu: Pending/Confirmed/Cancelled/Completed.
+ * Completed real statusdur (background job verir); job hələ işləməyibsə
+ * vaxtı bitmiş Confirmed bron UI-da yenə "Tamamlandı" görünür.
+ * "Rədd edildi" ləğv səbəbindən törədilir.
  */
 export function resolveBookingState(input: {
   status: BookingStatusValue
@@ -14,10 +16,12 @@ export function resolveBookingState(input: {
   // Tarixlər Bakı divar saatındadır — "indi" də Bakı vaxtı ilə götürülür.
   const now = bakuNow()
 
+  if (input.status === BookingStatus.Completed) return 'completed'
   if (input.status === BookingStatus.Cancelled) {
     return input.rejectReason ? 'rejected' : 'cancelled'
   }
   if (input.status === BookingStatus.Confirmed && end && end < now) return 'completed'
+  // Köhnə qalıq Pending sətirləri: vaxtı keçibsə ləğv edilmiş sayılır.
   if (input.status === BookingStatus.Pending && end && end < now) return 'cancelled'
   return input.status === BookingStatus.Confirmed ? 'confirmed' : 'pending'
 }
