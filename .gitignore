@@ -253,3 +253,4 @@ GitHubVS.sln.DotSettings
 # Deploy sirləri və serverdəki qalıcı data (DB, şəkillər) — git-ə düşməməlidir
 deploy/.env
 data/
+secrets.json
