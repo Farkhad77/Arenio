@@ -172,6 +172,19 @@ builder.Services.RegisterService();
 
 var app = builder.Build();
 
+// Prod (Docker) mühitində migration-lar konteyner qalxanda avtomatik tətbiq olunur.
+// Dev-də davranış dəyişmir: bayraq yalnız ApplyMigrationsOnStartup=true olduqda işləyir
+// (docker-compose environment bölməsində verilir).
+if (app.Configuration.GetValue<bool>("ApplyMigrationsOnStartup"))
+{
+    using var migrationScope = app.Services.CreateScope();
+
+    var dbContext = migrationScope.ServiceProvider
+        .GetRequiredService<ArenioDbContext>();
+
+    await dbContext.Database.MigrateAsync();
+}
+
 
 // "Worker" sistem rolunu və permission-larını təmin et
 await WorkerRoleSeeder.SeedAsync(app.Services);
