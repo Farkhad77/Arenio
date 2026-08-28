@@ -8,6 +8,7 @@ using Arenio.Application.DTOs.StadiumDtos;
 using Arenio.Application.Settings;
 using Arenio.Domain.Entities;
 using Arenio.Domain.Enums;
+using Arenio.Domain.Models;
 using Arenio.Persistence.Contexts;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -25,7 +26,6 @@ namespace Arenio.Persistence.Services
         private readonly ArenioDbContext _context;
         private readonly IStadiumRepository _stadiumRepository;
         private readonly IRedisCacheService _redisCacheService;
-        private readonly IElasticSearchService _elasticSearchService;
         private readonly IRepository<StadiumBlockedSlot> _blockedSlotRepository;
         private readonly IRepository<Booking> _bookingRepository;
         private readonly IBusinessAccessService _businessAccess;
@@ -35,7 +35,6 @@ namespace Arenio.Persistence.Services
             ICurrentUserService currentUser,
             IStadiumRepository stadiumRepository,
         IRedisCacheService redisCacheService,
-        IElasticSearchService elasticSearchService,
         IRepository<Booking> _bookingRepository,
         IRepository<StadiumBlockedSlot> _blockedSlotRepository,
         IBusinessAccessService businessAccess)
@@ -44,7 +43,6 @@ namespace Arenio.Persistence.Services
             _currentUser = currentUser;
             _stadiumRepository = stadiumRepository;
             _redisCacheService = redisCacheService;
-            _elasticSearchService = elasticSearchService;
             this._bookingRepository = _bookingRepository;
             this._blockedSlotRepository = _blockedSlotRepository;
             _businessAccess = businessAccess;
@@ -104,8 +102,8 @@ namespace Arenio.Persistence.Services
 
             _context.Stadiums.Add(stadium);
             await _context.SaveChangesAsync();
-            // Stadion yalnız verify + activate olunduqdan sonra Elastic-ə indexlənir
-            // (deaktiv/təsdiqlənməmiş stadion axtarışda görünməməlidir)
+            // Təsdiqlənməmiş stadion axtarışda və siyahıda görünmür
+            // (SearchAsync və ViewAsync yalnız IsActive + Verified süzür)
 
             return new BaseResponse<string?>(
                 stadium.Id.ToString(),
@@ -144,8 +142,6 @@ namespace Arenio.Persistence.Services
 
             // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
             await InvalidateStadiumCachesAsync(deletedStadiumId);
-
-            await _elasticSearchService.DeleteStadiumAsync(deletedStadiumId);
 
             return new BaseResponse<string?>(
                 "Stadium deleted successfully",
@@ -195,12 +191,6 @@ namespace Arenio.Persistence.Services
             // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
             await InvalidateStadiumCachesAsync(stadium.Id);
 
-            // Yalnız publik görünən (verify + active) stadionlar üçün indexi yenilə
-            if (stadium.IsActive &&
-                stadium.VerificationStatus == StadiumVerificationStatus.Verified)
-            {
-                await _elasticSearchService.UpdateStadiumAsync(stadium);
-            }
 
             return new BaseResponse<string?>(
                 "Stadium updated successfully",
@@ -247,9 +237,6 @@ namespace Arenio.Persistence.Services
             // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
             await InvalidateStadiumCachesAsync(stadium.Id);
 
-            // İndi publik görünür – Elastic-ə indexlə
-            await _elasticSearchService.IndexStadiumAsync(stadium);
-
             return new BaseResponse<string?>(
                 "Stadium activated successfully.",
                 true,
@@ -289,9 +276,6 @@ namespace Arenio.Persistence.Services
 
             // Məlumat dəyişdi → köhnə cache dərhal etibarsızdır
             await InvalidateStadiumCachesAsync(stadium.Id);
-
-            // Artıq publik görünməməlidir – Elastic index-dən sil
-            await _elasticSearchService.DeleteStadiumAsync(stadium.Id);
 
             return new BaseResponse<string?>(
                 "Stadium deactivated successfully.",
@@ -870,6 +854,43 @@ namespace Arenio.Persistence.Services
                 HttpStatusCode.OK);
         }
 
+    
+        /// <summary>
+        /// Stadion axtarışı — Elasticsearch əvəzinə birbaşa PostgreSQL üzərində
+        /// (ad/şəhər/təsvir, hərf registrindən asılı olmayan ILIKE).
+        /// Yalnız aktiv + təsdiqlənmiş stadionlar qaytarılır.
+        /// Cavab forması köhnə Elastic sənədi ilə eynidir — frontend dəyişmir.
+        /// </summary>
+        public async Task<List<StadiumDocument>> SearchAsync(
+            string q,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(q))
+                return new List<StadiumDocument>();
+
+            var pattern = $"%{q.Trim()}%";
+
+            return await _context.Stadiums
+                .AsNoTracking()
+                .Where(x =>
+                    x.IsActive &&
+                    x.VerificationStatus == StadiumVerificationStatus.Verified &&
+                    (EF.Functions.ILike(x.Name, pattern) ||
+                     EF.Functions.ILike(x.City, pattern) ||
+                     EF.Functions.ILike(x.Description, pattern)))
+                .OrderBy(x => x.Name)
+                .Take(20)
+                .Select(x => new StadiumDocument
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    City = x.City,
+                    PricePerHour = x.PricePerHour,
+                    Description = x.Description
+                })
+                .ToListAsync(cancellationToken);
+        }
+
     }
-   
+
 }

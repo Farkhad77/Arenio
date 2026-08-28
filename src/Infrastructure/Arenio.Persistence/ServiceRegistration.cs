@@ -41,7 +41,6 @@ namespace Arenio.Persistence
             services.AddScoped<IRedisCacheService, RedisCacheService>();
             services.AddScoped<IOwnerRequestService, OwnerRequestService>();
             services.AddScoped<IModeratorService,ModeratorService>();
-            services.AddScoped<IElasticSearchService, ElasticSearchService>();
             services.AddScoped<IReviewService, ReviewService>();
             services.AddScoped<IImageValidator, ImageValidator>();
 

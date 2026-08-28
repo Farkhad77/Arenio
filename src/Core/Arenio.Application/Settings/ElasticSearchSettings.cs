@@ -1,14 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Arenio.Application.Settings
-{
-    public class ElasticSearchSettings
-    {
-        public string Url { get; set; } = default!;
-        public string Index { get; set; } = default!;
-    }
-}
+// SİLİNMİŞ: Elasticsearch layihədən çıxarılıb.
+// Axtarış artıq birbaşa PostgreSQL üzərində aparılır — bax:
+// StadiumService.SearchAsync + SearchController.
+// Bu fayl yalnız ona görə boş saxlanılıb ki, uzaqdan fayl silmək mümkün deyil —
+// faylı repo-dan tam silə bilərsən.
