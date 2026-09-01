@@ -419,7 +419,13 @@ namespace Arenio.Persistence.Services
                     IsActive = x.IsActive,
                     VerificationStatus = x.VerificationStatus,
                     AverageRating = x.AverageRating,
-                    TotalReviews = x.TotalReviews
+                    TotalReviews = x.TotalReviews,
+                    // Əsas şəkil: IsMain, yoxdursa sıraya görə birinci
+                    MainImageUrl = x.Images
+                        .OrderByDescending(i => i.IsMain)
+                        .ThenBy(i => i.Order)
+                        .Select(i => i.ImageUrl)
+                        .FirstOrDefault()
                 })
                 .FirstOrDefaultAsync(cancellationToken);
 
@@ -510,7 +516,13 @@ namespace Arenio.Persistence.Services
                     IsActive = x.IsActive,
                     VerificationStatus = x.VerificationStatus,
                     AverageRating = x.AverageRating,
-                    TotalReviews = x.TotalReviews
+                    TotalReviews = x.TotalReviews,
+                    // Əsas şəkil: IsMain, yoxdursa sıraya görə birinci
+                    MainImageUrl = x.Images
+                        .OrderByDescending(i => i.IsMain)
+                        .ThenBy(i => i.Order)
+                        .Select(i => i.ImageUrl)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
 
@@ -551,7 +563,13 @@ namespace Arenio.Persistence.Services
                     IsActive = x.IsActive,
                     VerificationStatus = x.VerificationStatus,
                     AverageRating = x.AverageRating,
-                    TotalReviews = x.TotalReviews
+                    TotalReviews = x.TotalReviews,
+                    // Əsas şəkil: IsMain, yoxdursa sıraya görə birinci
+                    MainImageUrl = x.Images
+                        .OrderByDescending(i => i.IsMain)
+                        .ThenBy(i => i.Order)
+                        .Select(i => i.ImageUrl)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
 

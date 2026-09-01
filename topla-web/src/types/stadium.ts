@@ -62,6 +62,8 @@ export interface StadiumViewDetail {
   verificationStatus: StadiumVerificationStatusValue
   averageRating: number
   totalReviews: number
+  /** Əsas şəkilin nisbi URL-i ("Storage/Stadiums/xxx.webp") və ya null. */
+  mainImageUrl: string | null
 }
 
 /** Owner-in öz stadionları eyni DTO ilə gəlir (`GET /api/Stadiums/my`). */

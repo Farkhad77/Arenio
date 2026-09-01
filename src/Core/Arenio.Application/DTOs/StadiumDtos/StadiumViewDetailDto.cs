@@ -38,5 +38,11 @@ namespace Arenio.Application.DTOs.StadiumDtos
         public StadiumVerificationStatus VerificationStatus { get; set; }
         public decimal AverageRating { get; set; }
         public int TotalReviews { get; set; }
+
+        /// <summary>
+        /// Əsas şəkilin nisbi URL-i ("Storage/Stadiums/xxx.webp").
+        /// IsMain işarələnən, yoxdursa sıraya görə birinci şəkil; şəkil yoxdursa null.
+        /// </summary>
+        public string? MainImageUrl { get; set; }
     }
 }
