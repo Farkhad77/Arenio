@@ -93,7 +93,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("{stadiumId:guid}")]
-        [Authorize(Roles = "Moderator,Admin,Worker")]
+        [Authorize(Roles = "Moderator,Admin,Worker,Owner")]
         public async Task<IActionResult> GetById(Guid stadiumId)
         {
             var result = await _stadiumService.GetById(stadiumId);
