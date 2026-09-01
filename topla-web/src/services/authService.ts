@@ -31,6 +31,12 @@ export const authService = {
     return unwrap<string | null>(data)
   },
 
+  /** OTP kodunu yenidən göndərir — yalnız qeydiyyat sessiyası hələ aktivdirsə işləyir. */
+  async resendOtp(email: string): Promise<string | null> {
+    const data = await http.post<unknown>(endpoints.auth.resendOtp, { email })
+    return unwrap<string | null>(data)
+  },
+
   async resetPassword(payload: ResetPasswordPayload): Promise<string | null> {
     const data = await http.post<unknown>(endpoints.auth.resetPassword, payload)
     return unwrap<string | null>(data)

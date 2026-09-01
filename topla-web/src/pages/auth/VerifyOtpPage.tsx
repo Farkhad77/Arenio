@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } 
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { HelpCircle, MailCheck, ShieldCheck } from 'lucide-react'
+import { HelpCircle, MailCheck, Send, ShieldCheck } from 'lucide-react'
 import { Button, ErrorState, InlineNote } from '@/components/ui'
 import { otpSchema, type OtpFormValues } from '@/schemas/auth'
 import { authService } from '@/services'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { toast } from '@/hooks/useToast'
-import { errorMessage } from '@/api'
+import { errorMessage, toApiError } from '@/api'
 import { storage } from '@/utils/storage'
 import { STORAGE_KEYS } from '@/utils/constants'
 import { cn } from '@/utils/cn'
@@ -17,6 +17,10 @@ import { FormAlert } from './authFields'
 import { resolvePostAuthTarget } from './postAuthRedirect'
 
 const OTP_LENGTH = 6
+
+/** Backend resend endpoint-i IP başına 5 dəqiqədə 3 sorğu ilə məhdudlaşıb —
+ *  UI tərəfdə də 60 saniyəlik fasilə qoyuruq ki, limit boş yerə yeyilməsin. */
+const RESEND_COOLDOWN_SECONDS = 60
 
 /** 6 xanalı kod sahəsi: avtomatik keçid, backspace ilə geri, yapışdırma bütün xanaları doldurur. */
 function OtpInput({
@@ -145,6 +149,15 @@ export default function VerifyOtpPage() {
   const { applyTokens } = useAuth()
   const [formError, setFormError] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendCooldown, setResendCooldown] = useState(0)
+
+  // Geri sayım: hər saniyə bir azalır, 0-da dayanır.
+  useEffect(() => {
+    if (resendCooldown <= 0) return
+    const timer = setTimeout(() => setResendCooldown((value) => value - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [resendCooldown])
 
   const locationState = location.state as { email?: string } | null
   const email = locationState?.email ?? storage.get(STORAGE_KEYS.pendingEmail) ?? ''
@@ -179,6 +192,28 @@ export default function VerifyOtpPage() {
       navigate(target.to, { state: target.state, replace: true })
     } catch (error) {
       setFormError(errorMessage(error))
+    }
+  }
+
+  async function handleResend() {
+    if (resending || resendCooldown > 0) return
+    setResending(true)
+    setFormError(null)
+    try {
+      await authService.resendOtp(email)
+      toast.success('Yeni kod göndərildi', `${email} ünvanını yoxla (spam qovluğu daxil).`)
+      setResendCooldown(RESEND_COOLDOWN_SECONDS)
+    } catch (error) {
+      const apiError = toApiError(error)
+      if (apiError.status === 429) {
+        setFormError('Çox tez-tez cəhd etdin. Bir neçə dəqiqə gözləyib yenidən yoxla.')
+        setResendCooldown(RESEND_COOLDOWN_SECONDS)
+      } else {
+        // Məs. qeydiyyat sessiyasının vaxtı bitib — backend mesajı olduğu kimi göstərilir
+        setFormError(errorMessage(error))
+      }
+    } finally {
+      setResending(false)
     }
   }
 
@@ -249,28 +284,41 @@ export default function VerifyOtpPage() {
 
       <div className="space-y-3 border-t border-line pt-5">
         <Button
+          variant="secondary"
+          block
+          loading={resending}
+          disabled={resendCooldown > 0}
+          onClick={() => void handleResend()}
+        >
+          <Send />
+          {resendCooldown > 0
+            ? `Yenidən göndər (${resendCooldown}s)`
+            : 'Kodu yenidən göndər'}
+        </Button>
+
+        <Button
           variant="link"
           onClick={() => setHelpOpen((value) => !value)}
           aria-expanded={helpOpen}
           className="h-10 px-0 text-[13px]"
         >
           <HelpCircle />
-          Kodu yenidən göndər
+          Kod gəlmir?
         </Button>
 
         {helpOpen ? (
           <InlineNote tone="info">
-            Kodu təkrar göndərmək üçün ayrıca endpoint yoxdur — ona görə burada saxta “yenidən
-            göndər” düyməsi qoymuruq. Kod gəlməyibsə:
+            Kod gəlməyibsə:
             <ol className="mt-2 list-decimal space-y-1 pl-4">
               <li>Spam və “Promotions” qovluğuna bax.</li>
               <li>Ünvanı düz yazdığından əmin ol: {email}</li>
+              <li>Yuxarıdakı «Kodu yenidən göndər» düyməsi ilə təzə kod istə.</li>
               <li>
-                Hələ də yoxdursa,{' '}
+                “Registration session expired” xətası alırsansa, sessiyanın vaxtı bitib —{' '}
                 <Link to="/register" className="font-semibold underline underline-offset-2">
                   yenidən qeydiyyatdan keç
-                </Link>{' '}
-                — yeni kod göndəriləcək.
+                </Link>
+                .
               </li>
             </ol>
           </InlineNote>
