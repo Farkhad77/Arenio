@@ -38,13 +38,13 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("user/{userId}")]
-        [Authorize(Policy = Permissions.Booking.GetUserBookings)]
+        [Authorize(Roles ="Admin,Moderator")]
         public async Task<IActionResult> GetUserBookings(string userId)
         {
             var result = await _bookingService.GetUserBookingsAsync(userId);
             return Ok(result);
         }
-        [Authorize(Policy = Permissions.Booking.GetById)]
+        [Authorize(Roles = "Admin,Moderator")]
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
@@ -61,7 +61,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
 
-        [Authorize(Policy = Permissions.Booking.GetAll)]
+        [Authorize(Roles = "Admin,Moderator")]
         [HttpGet]
         public async Task<IActionResult> GetAllBookings(
         [FromQuery] PaginationRequest request,
@@ -75,7 +75,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         // Admin və Moderator booking silir
-        [Authorize(Policy = Permissions.Booking.Delete)]
+        [Authorize(Roles = "Admin,Moderator")]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> DeleteBooking(Guid id)
         {
@@ -86,7 +86,7 @@ namespace Arenio.WebAPI.Controllers
 
 
         // Stadion sahibi booking reject edir
-        [Authorize(Policy = Permissions.Booking.Reject)]
+        [Authorize(Roles = "Owner")]
         [HttpPatch("{id:guid}/reject")]
         public async Task<IActionResult> RejectBooking(Guid id, BookingRejectDto dto)
         {

@@ -19,7 +19,7 @@ namespace Arenio.WebAPI.Controllers
         {
             _stadiumService = stadiumService;
         }
-        [Authorize(Policy = Permissions.Stadium.Create)]
+        [Authorize(Roles = "Owner")]
         [HttpPost("create")]
         public async Task<IActionResult> Create([FromBody] StadiumCreateDto dto)
         {
@@ -27,7 +27,7 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        [Authorize(Policy = Permissions.Stadium.Update)]
+        [Authorize(Roles = "Owner")]
         [HttpPut("update")]
         public async Task<IActionResult> Update([FromBody] StadiumUpdateDto dto)
         {
@@ -35,14 +35,14 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        [Authorize(Policy = Permissions.Stadium.Delete)]
+        [Authorize(Roles = "Owner")]
         [HttpDelete("delete")]
         public async Task<IActionResult> Delete([FromBody] StadiumDeleteDto dto)
         {
             var result = await _stadiumService.DeleteStadium(dto);
             return StatusCode((int)result.StatusCode, result);
         }
-        [Authorize(Policy = Permissions.Stadium.Activate)]
+        [Authorize(Roles = "Owner")]
         [HttpPatch("activate")]
         public async Task<IActionResult> Activate([FromBody] StadiumActivateDto dto)
         {
@@ -50,7 +50,7 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        [Authorize(Policy = Permissions.Stadium.DeActivate)]
+        [Authorize(Roles = "Owner")]
         [HttpPatch("deactivate")]
         public async Task<IActionResult> Deactivate([FromBody] StadiumDeactivateDto dto)
         {
@@ -58,7 +58,7 @@ namespace Arenio.WebAPI.Controllers
             return StatusCode((int)result.StatusCode, result);
         }
 
-        [Authorize(Policy = Permissions.Stadium.Verify)]
+        [Authorize(Roles = "Admin,Moderator")]
         [HttpPatch("verify")]
         public async Task<IActionResult> Verify([FromBody] StadiumVerifyDto dto)
         {
@@ -93,13 +93,13 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("{stadiumId:guid}")]
-        [Authorize (Policy = Permissions.Stadium.GetById)]
+        [Authorize(Roles = "Moderator,Admin")]
         public async Task<IActionResult> GetById(Guid stadiumId)
         {
             var result = await _stadiumService.GetById(stadiumId);
             return StatusCode((int)result.StatusCode, result);
         }
-        [Authorize(Policy = Permissions.Stadium.GetByUserId)]
+        [Authorize(Roles = "Moderator,Admin")]
         [HttpGet("user/{userId}")]
         
         public async Task<IActionResult> GetByUserId(string userId)
