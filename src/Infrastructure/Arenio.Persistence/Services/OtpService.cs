@@ -14,9 +14,11 @@ using System.Threading.Tasks;
 
 namespace Arenio.Persistence.Services
 {
+    using System.Net;
     using System.Security.Cryptography;
     using System.Text.Json;
     using Arenio.Application.DTOs.EmailDtos;
+    using Arenio.Application.Settings;
     using Microsoft.AspNetCore.Identity;
     using Microsoft.EntityFrameworkCore;
     using StackExchange.Redis;
@@ -26,15 +28,17 @@ namespace Arenio.Persistence.Services
         private readonly IDatabase _db;
         private readonly ArenioDbContext _context;
         private readonly IEmailService _emailService;
-
+        
         public OtpService(
             IConnectionMultiplexer redis,
             ArenioDbContext context,
-            IEmailService emailService)
+            IEmailService emailService
+            )
         {
             _db = redis.GetDatabase();
             _context = context;
             _emailService = emailService;
+            
         }
 
         private static string GenerateOtpCode()
@@ -170,6 +174,29 @@ namespace Arenio.Persistence.Services
                 TimeSpan.FromMinutes(5));
 
             return false;
+        }
+        public async Task<BaseResponse<string>> ResendOtpAsync(string email)
+        {
+            email = email.Trim().ToLowerInvariant();
+
+            var redisKey = $"auth:pending-user:{email}";
+
+            // Pending registration mövcuddur?
+            var pendingUser = await _db.StringGetAsync(redisKey);
+
+            if (pendingUser.IsNullOrEmpty)
+            {
+                return new BaseResponse<string>(
+                    "Registration session expired or does not exist.",
+                    HttpStatusCode.BadRequest);
+            }
+
+            // Yeni OTP yarat və göndər
+            await GenerateOtpByEmailAsync(email);
+
+            return new BaseResponse<string>(
+                "A new OTP has been sent to your email.",
+                HttpStatusCode.OK);
         }
     }
 }

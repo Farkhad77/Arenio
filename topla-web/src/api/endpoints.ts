@@ -12,6 +12,8 @@ export const endpoints = {
     logout: '/api/Accounts/logout',
     forgotPassword: '/api/Accounts/forgot-password',
     resetPassword: '/api/Accounts/reset-password',
+    // OTP kodunu yenidən göndərir (yalnız aktiv pending qeydiyyat üçün)
+    resendOtp: '/api/Accounts/resend-otp',
   },
   stadiums: {
     view: '/api/Stadiums/View',

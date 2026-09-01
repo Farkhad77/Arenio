@@ -173,6 +173,17 @@ builder.Services.AddRateLimiter(options =>
         limiterOptions.Window = TimeSpan.FromMinutes(15);
         limiterOptions.QueueLimit = 0;
     });
+    options.AddPolicy("ResendOtpPolicy", context =>
+    {
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0
+            });
+    });
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 });

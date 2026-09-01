@@ -153,6 +153,14 @@ namespace Arenio.WebAPI.Controllers
 
             return StatusCode((int)response.StatusCode, response);
         }
+        [HttpPost("resend-otp")]
+        [EnableRateLimiting("ResendOtpPolicy")]
+        public async Task<IActionResult> ResendOtp([FromBody] ResendOtpDto dto)
+        {
+            var response = await _otpService.ResendOtpAsync(dto.Email);
+
+            return StatusCode((int)response.StatusCode, response);
+        }
 
     }
 }
