@@ -64,7 +64,7 @@ Repo **private**-dırsa (deploy key):
 ssh-keygen -t ed25519 -f ~/.ssh/arenio_deploy -N ""
 cat ~/.ssh/arenio_deploy.pub
 # Bu açarı GitHub → repo → Settings → Deploy keys → Add deploy key (read-only) et
-GIT_SSH_COMMAND="ssh -i ~/.ssh/arenio_deploy" git clone git@github.com:SENIN_USERNAME/SENIN_REPO.git /opt/arenio
+GIT_SSH_COMMAND="ssh -i ~/.ssh/arenio_deploy" git clone git@github.com:Farkhad77/Arenio.git /opt/arenio
 cd /opt/arenio
 ```
 

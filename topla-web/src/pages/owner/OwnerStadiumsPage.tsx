@@ -116,7 +116,7 @@ export default function OwnerStadiumsPage() {
                 className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-card"
               >
                 <div className="relative aspect-16/10 bg-brand-800">
-                  <PitchImage src={null} alt={`${stadium.name} meydançası`} />
+                  <PitchImage src={stadium.mainImageUrl} alt={`${stadium.name} meydançası`} />
                   <span className="absolute left-3 top-3 rounded-full bg-ink-900/75 px-2.5 py-1 text-2xs font-bold text-white">
                     {stadium.size}
                   </span>
