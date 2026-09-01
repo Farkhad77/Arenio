@@ -21,7 +21,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("owner-requests")]
-        
+        [Authorize(Roles = "Moderator,Admin")]
         public async Task<IActionResult> GetPendingOwnerRequests(
             [FromQuery] int pageNumber = 1,
             [FromQuery] int pageSize = 10)
@@ -32,7 +32,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpGet("owner-requests/{id:guid}")]
-       
+        [Authorize(Roles = "Moderator,Admin")]
         public async Task<IActionResult> GetOwnerRequestById(Guid id)
         {
             var result = await _moderatorService.GetOwnerRequestById(id);
@@ -41,7 +41,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpPost("owner-requests/{id:guid}/approve")]
-        
+        [Authorize(Roles = "Moderator,Admin")]
         public async Task<IActionResult> ApproveOwnerRequest(Guid id)
         {
             var result = await _moderatorService.ApproveOwnerRequest(id);
@@ -50,7 +50,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpPost("owner-requests/{id:guid}/reject")]
-       
+        [Authorize(Roles = "Moderator,Admin")]
         public async Task<IActionResult> RejectOwnerRequest(
             Guid id,
             [FromBody] RequestRejectDto dto)
@@ -71,7 +71,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpPut("users/{userId}/block")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Moderator")]
         public async Task<IActionResult> BlockUser(
     string userId,
     [FromBody] UserBlockDto dto)
@@ -82,7 +82,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpPut("users/{userId}/unblock")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Moderator")]
         public async Task<IActionResult> UnblockUser(string userId)
         {
             var response = await _moderatorService.UnblockUserAsync(userId);

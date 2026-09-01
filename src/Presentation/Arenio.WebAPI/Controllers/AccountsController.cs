@@ -146,6 +146,7 @@ namespace Arenio.WebAPI.Controllers
         }
 
         [HttpPost("reset-password")]
+        [EnableRateLimiting("ResetPasswordPolicy")]
         public async Task<IActionResult> ResetPassword(ResetPasswordDto dto)
         {
             var response = await _userService.ResetPasswordAsync(dto);
