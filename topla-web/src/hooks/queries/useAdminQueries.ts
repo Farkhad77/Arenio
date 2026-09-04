@@ -18,7 +18,7 @@ export function useApproveOwnerRequest() {
     mutationFn: (id: string) => moderationService.approveOwnerRequest(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.ownerRequestsAll })
-      toast.success('Sorğu təsdiqləndi', 'İstifadəçiyə owner rolu verildi.')
+      toast.success('Sorğu təsdiqləndi', 'İstifadəçiyə sahibkar rolu verildi.')
     },
     onError: (error) => toast.error('Təsdiqlənmədi', errorMessage(error)),
   })

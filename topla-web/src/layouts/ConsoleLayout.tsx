@@ -189,7 +189,12 @@ export function ConsoleLayout({ variant, title, subtitle, items, headerAction }:
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuLabel>{user?.email}</DropdownMenuLabel>
+                  <DropdownMenuLabel>
+                    <span className="block truncate">{user?.fullName ?? '—'}</span>
+                    <span className="block truncate text-2xs font-normal text-ink-500">
+                      {user?.email}
+                    </span>
+                  </DropdownMenuLabel>
                   <DropdownMenuItem onSelect={() => navigate('/dashboard/profile')}>
                     <User />
                     Profil

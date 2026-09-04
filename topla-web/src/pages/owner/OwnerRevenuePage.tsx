@@ -73,7 +73,7 @@ function buildSeries(entries: DatedBooking[], from: Date, to: Date): TimeSeriesP
 }
 
 export default function OwnerRevenuePage() {
-  usePageMeta({ title: 'Gəlir — Biznes paneli' })
+  usePageMeta({ title: 'Gəlir — Sahibkar paneli' })
 
   const query = useOwnerBookings(OWNER_BOOKINGS_SAMPLE)
   const [period, setPeriod] = useState<RevenuePeriod>('month')

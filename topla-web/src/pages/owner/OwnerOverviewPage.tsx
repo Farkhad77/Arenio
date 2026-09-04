@@ -15,7 +15,7 @@ import { formatNumber, formatPercent, formatPrice } from '@/utils/format'
  * Owner təsdiqi funksiyası silinib — "gözləyən bronlar" paneli artıq yoxdur.
  */
 export default function OwnerOverviewPage() {
-  usePageMeta({ title: 'Ümumi baxış — Biznes paneli' })
+  usePageMeta({ title: 'Ümumi baxış — Sahibkar paneli' })
 
   const stadiums = useOwnerStadiums()
   const analyticsQuery = useOwnerAnalytics()

@@ -27,7 +27,7 @@ import type { CalendarCell } from '@/features/owner/CalendarGrid'
 import type { CalendarView } from '@/features/owner/CalendarToolbar'
 
 export default function OwnerCalendarPage() {
-  usePageMeta({ title: 'Təqvim — Biznes paneli' })
+  usePageMeta({ title: 'Təqvim — Sahibkar paneli' })
 
   const stadiums = useOwnerStadiums()
   const [stadiumId, setStadiumId] = useState('')

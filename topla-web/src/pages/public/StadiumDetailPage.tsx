@@ -108,9 +108,9 @@ export default function StadiumDetailPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-6">
       <Breadcrumbs
-        className="mb-4"
+        className="mb-3 sm:mb-4"
         items={[{ label: 'Ana səhifə', to: '/' }, { label: 'Stadionlar', to: '/stadiums' }, { label: name }]}
       />
 
@@ -120,11 +120,11 @@ export default function StadiumDetailPage() {
         loading={images.isLoading}
       />
 
-      <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-5 grid items-start gap-6 sm:mt-7 lg:grid-cols-[1fr_22rem] lg:gap-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">{name}</h1>
+              <h1 className="text-xl font-bold tracking-tight text-ink-900 sm:text-3xl">{name}</h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-ink-500">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="size-4" aria-hidden="true" />
@@ -145,7 +145,7 @@ export default function StadiumDetailPage() {
               </p>
             </div>
 
-            <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
+            <Button variant="ghost" size="sm" asChild>
               <Link to="/stadiums">
                 <ArrowLeft />
                 Siyahıya qayıt
@@ -264,7 +264,7 @@ export default function StadiumDetailPage() {
 
           <p className="mt-3 flex items-start gap-2 px-1 text-2xs leading-relaxed text-ink-500">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-brand-600" aria-hidden="true" />
-            Rezervasiya stadion sahibinin təsdiqindən sonra qüvvəyə minir. Ödəniş şərtləri stadionla
+            Rezervasiya göndərilən kimi avtomatik təsdiqlənir. Ödəniş şərtləri stadionla
             razılaşdırılır.
           </p>
         </div>

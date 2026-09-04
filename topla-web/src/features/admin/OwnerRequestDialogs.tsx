@@ -41,7 +41,7 @@ function OwnerRequestDetailDialog({
     <Dialog open={!!request} onOpenChange={(open) => !open && onClose()}>
       <DialogContent size="lg">
         <DialogHeader
-          title="Owner sorğusu"
+          title="Sahibkar sorğusu"
           description={request ? request.fullName : undefined}
         />
 
@@ -106,7 +106,7 @@ export function OwnerRequestDialogs({ moderation }: { moderation: OwnerRequestMo
         title="Sorğunu təsdiqləyirsən?"
         description={
           moderation.approveTarget
-            ? `${moderation.approveTarget.fullName} istifadəçisinə "Stadion sahibi" rolu veriləcək. Bu əməliyyat geri qaytarılmır.`
+            ? `${moderation.approveTarget.fullName} istifadəçisinə "Sahibkar" rolu veriləcək. Bu əməliyyat geri qaytarılmır.`
             : undefined
         }
         confirmLabel="Bəli, təsdiqlə"

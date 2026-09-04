@@ -25,7 +25,7 @@ import { formatNumber, toDate } from '@/utils/format'
 const LOW_RATING = 3
 
 export default function OwnerReviewsPage() {
-  usePageMeta({ title: 'Rəylər — Biznes paneli' })
+  usePageMeta({ title: 'Rəylər — Sahibkar paneli' })
 
   const stadiums = useOwnerStadiums()
   const [stadiumId, setStadiumId] = useState('all')

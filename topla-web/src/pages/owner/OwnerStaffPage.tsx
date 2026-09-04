@@ -26,7 +26,7 @@ import { isOwnerNotWorker } from '@/utils/permissions'
 import type { Worker } from '@/types'
 
 export default function OwnerStaffPage() {
-  usePageMeta({ title: 'İşçilər — Biznes paneli' })
+  usePageMeta({ title: 'İşçilər — Sahibkar paneli' })
 
   const { user } = useAuth()
   const isOwner = isOwnerNotWorker(user)
@@ -168,7 +168,7 @@ export default function OwnerStaffPage() {
         title="İşçi çıxarılsın?"
         description={
           removeTarget
-            ? `${removeTarget.fullName} bundan sonra biznes panelinə girə bilməyəcək. Təyinatı yenidən verə bilərsən.`
+            ? `${removeTarget.fullName} bundan sonra sahibkar panelinə girə bilməyəcək. Təyinatı yenidən verə bilərsən.`
             : undefined
         }
         confirmLabel="Çıxar"

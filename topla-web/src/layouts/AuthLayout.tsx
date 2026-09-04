@@ -1,5 +1,5 @@
 import { Link, Outlet } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
 
 const BENEFITS = [
@@ -41,8 +41,15 @@ export function AuthLayout() {
 
       <div className="flex flex-col justify-center bg-surface px-5 py-10 sm:px-10">
         <div className="mx-auto w-full max-w-sm">
-          <Link to="/" className="mb-8 inline-block lg:hidden" aria-label="Topla — ana səhifə">
+          <Link to="/" className="mb-6 inline-block lg:hidden" aria-label="Topla — ana səhifə">
             <Logo />
+          </Link>
+          <Link
+            to="/"
+            className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-500 transition-colors hover:text-brand-700"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            Ana səhifəyə qayıt
           </Link>
           <Outlet />
         </div>

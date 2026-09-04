@@ -30,7 +30,7 @@ const STEPS = [
   {
     icon: ShieldCheck,
     title: 'Təsdiqlə və oyna',
-    text: 'Rezervasiyanı göndər, stadion sahibi təsdiqləsin — bronlarını panelindən izlə.',
+    text: 'Rezervasiyanı göndər — bron dərhal təsdiqlənir. Bronlarını panelindən izlə.',
   },
 ]
 

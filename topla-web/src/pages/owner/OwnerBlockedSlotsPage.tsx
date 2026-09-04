@@ -46,7 +46,7 @@ function groupByDate(slots: BlockedSlot[]): { day: string; items: BlockedSlot[] 
 }
 
 export default function OwnerBlockedSlotsPage() {
-  usePageMeta({ title: 'Bloklanmış vaxtlar — Biznes paneli' })
+  usePageMeta({ title: 'Bloklanmış vaxtlar — Sahibkar paneli' })
 
   const stadiums = useOwnerStadiums()
   const [stadiumId, setStadiumId] = useState('')

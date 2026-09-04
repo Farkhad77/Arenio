@@ -32,8 +32,8 @@ export function OwnerLayout() {
   return (
     <ConsoleLayout
       variant="owner"
-      title="Biznes paneli"
-      subtitle={isOwnerNotWorker(user) ? 'Stadion sahibi' : 'İşçi girişi'}
+      title="Sahibkar paneli"
+      subtitle={isOwnerNotWorker(user) ? 'Sahibkar' : 'İşçi girişi'}
       items={items}
     />
   )

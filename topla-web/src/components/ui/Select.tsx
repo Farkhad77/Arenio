@@ -4,7 +4,38 @@ import * as SelectPrimitive from '@radix-ui/react-select'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
-export const Select = SelectPrimitive.Root
+/**
+ * Radix Select-in məlum "click-through" bagı (radix-ui/primitives #1658):
+ * dropdown portal ilə siyahının ÜSTÜNDƏ açılır; variant seçiləndə Select
+ * pointerup-da bağlanır, brauzerin yaratdığı növbəti `click` hadisəsi isə
+ * eyni koordinatda altda qalan elementə düşür. Stadion kartı bütöv link
+ * olduğu üçün (after:absolute after:inset-0) filtr seçimi istifadəçini
+ * stadion səhifəsinə atırdı. Həll: bağlanan anda növbəti klik udulur.
+ */
+function suppressNextClick() {
+  const swallow = (event: MouseEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    window.removeEventListener('click', swallow, true)
+  }
+  window.addEventListener('click', swallow, true)
+  // Ghost-klik gəlməsə (məs. klaviatura ilə seçim), guard asılı qalıb
+  // istifadəçinin NÖVBƏTİ real klikini udmasın deyə qısa müddətdə silinir.
+  window.setTimeout(() => window.removeEventListener('click', swallow, true), 150)
+}
+
+export function Select({ onOpenChange, ...props }: SelectPrimitive.SelectProps) {
+  return (
+    <SelectPrimitive.Root
+      {...props}
+      onOpenChange={(open) => {
+        if (!open) suppressNextClick()
+        onOpenChange?.(open)
+      }}
+    />
+  )
+}
+
 export const SelectValue = SelectPrimitive.Value
 
 export const SelectTrigger = forwardRef<

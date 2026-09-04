@@ -39,7 +39,7 @@ export function SlotGrid({
                   : undefined
             }
             className={cn(
-              'h-11 rounded-md border text-[13.5px] font-bold transition-colors',
+              'h-10 rounded-md border text-[13px] font-bold transition-colors sm:h-11 sm:text-[13.5px]',
               isSelected && 'border-brand-700 bg-brand-700 text-white',
               !isSelected &&
                 view.state === 'free' &&

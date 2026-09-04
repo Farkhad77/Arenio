@@ -45,7 +45,7 @@ const INITIAL_FILTERS: OwnerBookingsFilterState = {
 }
 
 export default function OwnerBookingsPage() {
-  usePageMeta({ title: 'Rezervasiyalar — Biznes paneli' })
+  usePageMeta({ title: 'Rezervasiyalar — Sahibkar paneli' })
 
   const stadiums = useOwnerStadiums()
   const rejectBooking = useRejectBooking()
