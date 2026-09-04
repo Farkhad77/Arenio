@@ -22,7 +22,10 @@ export function StadiumCard({
     <article
       ref={ref}
       className={cn(
-        'card-hover group flex flex-col overflow-hidden rounded-lg border border-line bg-surface',
+        // `relative` vacibdir: ad linkinin `after:inset-0` örtüyü məhz bu karta
+        // bağlanmalıdır. Onsuz örtük bütün səhifəni tutur və istənilən klik
+        // təsadüfi stadion səhifəsini açırdı (filtrlər də daxil).
+        'card-hover group relative flex flex-col overflow-hidden rounded-lg border border-line bg-surface',
         className,
       )}
     >
