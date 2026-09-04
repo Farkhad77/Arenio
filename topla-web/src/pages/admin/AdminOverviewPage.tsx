@@ -32,7 +32,7 @@ import { ApprovalStatus } from '@/types'
 const SECTIONS = [
   {
     to: '/admin/owner-requests',
-    label: 'Owner sorğuları',
+    label: 'Sahibkar sorğuları',
     description: 'Müraciətləri təsdiqlə və ya rədd et',
     icon: UserCheck,
   },

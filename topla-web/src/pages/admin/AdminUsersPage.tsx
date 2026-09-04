@@ -14,7 +14,7 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 const ID_SOURCES = [
   {
     to: '/admin/owner-requests',
-    label: 'Owner sorğuları',
+    label: 'Sahibkar sorğuları',
     description: 'Sorğu detalında istifadəçinin tam id-si göstərilir.',
     icon: UserCheck,
   },

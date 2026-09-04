@@ -271,7 +271,7 @@ export function AssignModeratorCard() {
         open={!!pending}
         onOpenChange={(open) => !open && setPending(null)}
         title="Moderator rolu verirsən?"
-        description="Bu istifadəçi moderasiya panelinə giriş əldə edəcək: owner sorğuları, stadion təsdiqi və rəy moderasiyası."
+        description="Bu istifadəçi moderasiya panelinə giriş əldə edəcək: sahibkar sorğuları, stadion təsdiqi və rəy moderasiyası."
         confirmLabel="Bəli, moderator et"
         tone="primary"
         loading={assignModerator.isPending}

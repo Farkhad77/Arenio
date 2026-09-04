@@ -3,7 +3,7 @@ import { ConsoleLayout, type ConsoleNavItem } from './ConsoleLayout'
 
 const ITEMS: ConsoleNavItem[] = [
   { to: '/admin', label: 'Ümumi baxış', icon: LayoutDashboard, end: true },
-  { to: '/admin/owner-requests', label: 'Owner sorğuları', icon: UserCheck },
+  { to: '/admin/owner-requests', label: 'Sahibkar sorğuları', icon: UserCheck },
   { to: '/admin/stadiums', label: 'Stadionlar', icon: MapPin },
   { to: '/admin/bookings', label: 'Rezervasiyalar', icon: Ticket },
   { to: '/admin/users', label: 'İstifadəçilər', icon: Users },

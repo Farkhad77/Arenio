@@ -144,9 +144,9 @@ export default function StadiumsPage() {
   const activeCount = countActiveFilters(filters)
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">Stadionlar</h1>
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-8">
+      <header className="mb-4 sm:mb-6">
+        <h1 className="text-xl font-bold tracking-tight text-ink-900 sm:text-3xl">Stadionlar</h1>
         <p className="mt-1 text-sm text-ink-500">
           {catalog.isLoading
             ? 'Kataloq yüklənir…'

@@ -122,13 +122,13 @@ export default function BookingReviewPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:px-6 sm:py-8">
       <Steps current={1} />
 
-      <Card className="mt-6 overflow-hidden">
-        <div className="pitch-surface h-24" aria-hidden="true" />
+      <Card className="mt-5 overflow-hidden sm:mt-6">
+        <div className="pitch-surface h-16 sm:h-24" aria-hidden="true" />
 
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           <h1 className="text-xl font-bold tracking-tight text-ink-900">
             {preview?.stadiumName ?? intent.stadiumName}
           </h1>
@@ -139,7 +139,7 @@ export default function BookingReviewPage() {
             </Link>
           </p>
 
-          <dl className="mt-5 space-y-3 border-t border-line pt-5 text-[13.5px]">
+          <dl className="mt-4 space-y-3 border-t border-line pt-4 text-[13.5px] sm:mt-5 sm:pt-5">
             <div className="flex items-center justify-between gap-4">
               <dt className="flex items-center gap-2 text-ink-500">
                 <CalendarDays className="size-4" aria-hidden="true" />

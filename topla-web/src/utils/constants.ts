@@ -36,7 +36,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   Admin: 'Administrator',
   Moderator: 'Moderator',
   User: 'İstifadəçi',
-  Owner: 'Stadion sahibi',
+  Owner: 'Sahibkar',
   Worker: 'İşçi',
 }
 

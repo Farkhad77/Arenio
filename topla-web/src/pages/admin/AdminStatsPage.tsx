@@ -74,7 +74,7 @@ export default function AdminStatsPage() {
         <StatCard
           label="Biznes hesabları"
           value={statValue(kpis?.totalOwners)}
-          hint="Owner profilləri"
+          hint="Sahibkar profilləri"
           icon={<UserCheck />}
           loading={stats.isLoading}
         />
@@ -90,7 +90,7 @@ export default function AdminStatsPage() {
           value={statValue(
             kpis ? kpis.pendingStadiums + kpis.pendingOwnerRequests : undefined,
           )}
-          hint="Pending stadion + owner sorğusu"
+          hint="Gözləyən stadion + sahibkar sorğusu"
           icon={<ShieldAlert />}
           tone={
             kpis && kpis.pendingStadiums + kpis.pendingOwnerRequests > 0

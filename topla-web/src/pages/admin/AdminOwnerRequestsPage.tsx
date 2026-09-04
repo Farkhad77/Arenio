@@ -36,7 +36,7 @@ function countBy(requests: OwnerRequest[], filter: StatusFilter): number {
 }
 
 export default function AdminOwnerRequestsPage() {
-  usePageMeta({ title: 'Owner sorğuları — Admin' })
+  usePageMeta({ title: 'Sahibkar sorğuları — Admin' })
 
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<StatusFilter>('pending')
@@ -62,8 +62,8 @@ export default function AdminOwnerRequestsPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Owner sorğuları"
-        description="İstifadəçilərin «stadion sahibi» olmaq üçün müraciətləri. Təsdiq etdikdə istifadəçiyə Owner rolu verilir."
+        title="Sahibkar sorğuları"
+        description="İstifadəçilərin sahibkar olmaq üçün müraciətləri. Təsdiq etdikdə istifadəçiyə sahibkar rolu verilir."
       />
 
       <Card>

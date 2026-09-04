@@ -25,7 +25,7 @@ export default function BookingSuccessPage() {
   const end = state.endDateTime ? parseISO(state.endDateTime) : null
 
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-12 text-center sm:px-6">
+    <div className="mx-auto w-full max-w-lg px-4 py-8 text-center sm:px-6 sm:py-12">
       <div className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-700">
         <CheckCircle2 className="size-8" strokeWidth={2.2} />
       </div>

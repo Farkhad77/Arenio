@@ -22,7 +22,7 @@ const PLAYER_STEPS = [
   {
     icon: CheckCircle2,
     title: 'Rezervasiyanı göndər',
-    text: 'Yekun məbləği gör və təsdiqlə. Stadion sahibi bronu təsdiqləyəndə statusu panelində dəyişir.',
+    text: 'Yekun məbləği gör və təsdiqlə. Rezervasiya dərhal təsdiqlənir — statusunu panelindən izlə.',
   },
 ]
 

@@ -98,9 +98,9 @@ export function BookingPanel({
       className="rounded-lg border border-line bg-surface shadow-raised"
       aria-labelledby="booking-panel-title"
     >
-      <div className="border-b border-line px-5 py-4">
+      <div className="border-b border-line px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl font-bold text-brand-700">{formatPrice(pricePerHour)}</span>
+          <span className="text-xl font-bold text-brand-700 sm:text-2xl">{formatPrice(pricePerHour)}</span>
           <span className="text-[13px] text-ink-500">/ saat</span>
         </div>
         <h2 id="booking-panel-title" className="mt-1 text-[13px] font-semibold text-ink-600">
@@ -108,7 +108,7 @@ export function BookingPanel({
         </h2>
       </div>
 
-      <div className="space-y-5 px-5 py-5">
+      <div className="space-y-4 px-4 py-4 sm:space-y-5 sm:px-5 sm:py-5">
         <div className="space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-800">

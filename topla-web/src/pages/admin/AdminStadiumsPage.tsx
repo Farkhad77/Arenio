@@ -87,7 +87,7 @@ export default function AdminStadiumsPage() {
             <EmptyState
               icon={<ShieldCheck />}
               title="Növbə boşdur"
-              description="Hazırda təsdiq gözləyən stadion yoxdur. Owner yeni stadion əlavə edəndə burada görünəcək."
+              description="Hazırda təsdiq gözləyən stadion yoxdur. Sahibkar yeni stadion əlavə edəndə burada görünəcək."
               compact
             />
           ) : (
@@ -146,7 +146,7 @@ export default function AdminStadiumsPage() {
               description={
                 items.length
                   ? 'Bu səhifədə uyğun nəticə tapılmadı. Axtarışı təmizlə və ya növbəti səhifəyə keç.'
-                  : 'Təsdiqlənmiş stadion yoxdur. Owner stadion əlavə edib təsdiq aldıqdan sonra burada görünəcək.'
+                  : 'Təsdiqlənmiş stadion yoxdur. Sahibkar stadion əlavə edib təsdiq aldıqdan sonra burada görünəcək.'
               }
               action={
                 items.length ? (
@@ -185,7 +185,7 @@ export default function AdminStadiumsPage() {
         title={target?.status === 2 ? 'Stadionu rədd edirsən?' : 'Stadionu təsdiqləyirsən?'}
         description={
           target?.status === 2
-            ? `«${target.name}» rədd edilmiş kimi işarələnəcək və axtarışdan silinəcək. Owner yenidən müraciət etməlidir.`
+            ? `«${target.name}» rədd edilmiş kimi işarələnəcək və axtarışdan silinəcək. Sahibkar yenidən müraciət etməlidir.`
             : target
               ? `«${target.name}» təsdiqlənmiş kimi qeyd olunacaq.`
               : undefined

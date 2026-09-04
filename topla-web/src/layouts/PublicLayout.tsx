@@ -82,7 +82,12 @@ export function PublicLayout() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    <DropdownMenuLabel>{user.email}</DropdownMenuLabel>
+                    <DropdownMenuLabel>
+                      <span className="block truncate">{user.fullName}</span>
+                      <span className="block truncate text-2xs font-normal text-ink-500">
+                        {user.email}
+                      </span>
+                    </DropdownMenuLabel>
                     <DropdownMenuItem onSelect={() => navigate('/dashboard')}>
                       <LayoutDashboard />
                       Panelim
@@ -94,7 +99,7 @@ export function PublicLayout() {
                     {canAccessOwnerArea(user) ? (
                       <DropdownMenuItem onSelect={() => navigate('/owner')}>
                         <Store />
-                        Owner paneli
+                        Sahibkar paneli
                       </DropdownMenuItem>
                     ) : null}
                     {canAccessAdminArea(user) ? (
