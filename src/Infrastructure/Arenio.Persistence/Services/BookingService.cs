@@ -102,6 +102,15 @@ namespace Arenio.Persistence.Services
             var startBaku = DateTimeHelper.ToBaku(startUtc);
             var endBaku = startBaku.AddMinutes(dto.DurationMinutes);
 
+            // Booking başlanğıcı MinBookingMinutes intervalına uyğun olmalıdır
+            if (startBaku.Minute % stadium.MinBookingMinutes != 0 ||
+                startBaku.Second != 0)
+            {
+                return new BaseResponse<string?>(
+                    $"Booking yalnız {stadium.MinBookingMinutes} dəqiqəlik intervallarda başlaya bilər.",
+                    HttpStatusCode.BadRequest);
+            }
+
             // Pəncərə gecə yarısını keçə bilər (məs. 10:00 – 02:00), ona görə
             // TimeOnly müqayisəsi yox, tam DateTime pəncərəsi istifadə olunur.
             var workStart = startBaku.Date.Add(stadium.OpenTime.ToTimeSpan());
