@@ -6,15 +6,19 @@ using Arenio.Application.Abstracts.Helpers;
 using Arenio.Application.DTOs.BookingDtos;
 using FluentValidation;
 using System.Threading.Tasks;
+using Arenio.Application.Abstracts.Services;
 
 namespace Arenio.Application.Validations.BookingValidations
 {
-  
 
     public class BookingCreateDtoValidator : AbstractValidator<BookingCreateDto>
     {
-        public BookingCreateDtoValidator()
+
+        private readonly IStadiumService _stadiumService;
+        public BookingCreateDtoValidator(IStadiumService stadiumService)
         {
+            _stadiumService = stadiumService;
+
             RuleFor(x => x.StadiumId)
                 .NotEmpty()
                 .WithMessage("StadiumId boş ola bilməz.");
@@ -22,15 +26,25 @@ namespace Arenio.Application.Validations.BookingValidations
             RuleFor(x => x.StartDateTime)
                 .NotEmpty()
                 .WithMessage("Başlanğıc vaxtı qeyd edilməlidir.")
-                // StartDateTime Bakı divar saatıdır — UTC-yə çevirib "indi" ilə müqayisə edirik.
-                // (GreaterThan(DateTime.UtcNow) həm yanlış qurşaqda, həm də validator
-                // yaradılan anda "dondurulmuş" vaxtla müqayisə edirdi.)
                 .Must(start => DateTimeHelper.ToUtc(start) > DateTime.UtcNow)
                 .WithMessage("Booking keçmiş tarixə yaradıla bilməz.");
-
             RuleFor(x => x.DurationMinutes)
-                .Must(x => x == 60 || x == 120)
-                .WithMessage("Booking müddəti yalnız 60 və ya 120 dəqiqə ola bilər.");
+            .GreaterThan(0)
+            .WithMessage("Booking müddəti 0-dan böyük olmalıdır.")
+            .MustAsync(async (dto, duration, cancellationToken) =>
+            {
+                var response = await _stadiumService.GetById(dto.StadiumId);
+
+                if (response == null || response.Data == null)
+                    return false;
+
+                var stadium = response.Data;
+
+                return duration >= stadium.MinBookingMinutes &&
+                       duration <= stadium.MaxBookingMinutes;
+            })
+            .WithMessage(
+                "Booking müddəti stadionun təyin etdiyi minimum və maksimum müddət arasında olmalıdır.");
         }
     }
 }
