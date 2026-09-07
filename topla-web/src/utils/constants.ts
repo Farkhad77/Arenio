@@ -30,7 +30,8 @@ export const CITIES = [
   'Şirvan',
 ] as const
 
-export const DURATION_OPTIONS = [60, 90, 120, 180] as const
+/** Bron müddəti yalnız tam saatlarla ola bilər. */
+export const DURATION_OPTIONS = [60, 120, 180, 240] as const
 
 export const ROLE_LABELS: Record<Role, string> = {
   Admin: 'Administrator',
