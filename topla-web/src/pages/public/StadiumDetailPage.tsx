@@ -252,8 +252,11 @@ export default function StadiumDetailPage() {
           </section>
         </div>
 
-        {/* Bron paneli — səhifənin əsas hərəkəti, desktopda yapışqan qalır */}
-        <div className="lg:sticky lg:top-24">
+        {/* Bron paneli — səhifənin əsas hərəkəti, desktopda yapışqan qalır.
+            `min-w-0` vacibdir: içindəki DateStrip üfüqi sürüşən lentdir və bu
+            olmadan grid sütunu lentin tam eninə açılıb səhifəni mobildə
+            ekrandan enli edirdi (zoom-out simptomu). */}
+        <div className="min-w-0 lg:sticky lg:top-24">
           <BookingPanel
             stadiumId={stadiumId}
             stadiumName={name}
