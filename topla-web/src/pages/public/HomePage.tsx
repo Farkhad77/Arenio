@@ -73,13 +73,13 @@ export default function HomePage() {
           aria-hidden="true"
         />
 
-        <div className="relative mx-auto w-full max-w-7xl px-4 pb-14 pt-16 sm:px-6 sm:pb-20 sm:pt-24">
+        <div className="relative mx-auto w-full max-w-7xl px-4 pb-10 pt-12 sm:px-6 sm:pb-20 sm:pt-24">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/85 backdrop-blur-sm">
             <span className="size-1.5 rounded-full bg-volt-400" aria-hidden="true" />
             Azərbaycanda futbol meydançaları üçün rezervasiya platforması
           </p>
 
-          <h1 className="mt-5 max-w-2xl text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 max-w-2xl text-3xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">
             Meydançanı tap,
             <br />
             saatı seç, oyna.
@@ -166,10 +166,10 @@ export default function HomePage() {
       </section>
 
       {/* POPULYAR STADIONLAR */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
+      <section className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-ink-900">Populyar stadionlar</h2>
+            <h2 className="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">Populyar stadionlar</h2>
             <p className="mt-1 text-sm text-ink-500">
               Platformada ən çox baxılan və bron olunan meydançalar.
             </p>
@@ -221,8 +221,8 @@ export default function HomePage() {
 
       {/* NECƏ İŞLƏYİR */}
       <section className="border-y border-line bg-surface">
-        <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
-          <h2 className="text-2xl font-bold tracking-tight text-ink-900">Topla necə işləyir</h2>
+        <div className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
+          <h2 className="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">Topla necə işləyir</h2>
           <p className="mt-1 text-sm text-ink-500">Üç addım — beş dəqiqədən az.</p>
 
           <ol className="mt-8 grid gap-5 md:grid-cols-3">
@@ -243,7 +243,7 @@ export default function HomePage() {
       </section>
 
       {/* ÜSTÜNLÜKLƏR */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
+      <section className="mx-auto w-full max-w-7xl px-4 py-9 sm:px-6 sm:py-14">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {BENEFITS.map((benefit) => (
             <div key={benefit.title} className="rounded-lg border border-line bg-surface p-5">
@@ -256,8 +256,8 @@ export default function HomePage() {
       </section>
 
       {/* ŞƏHƏRLƏR */}
-      <section className="mx-auto w-full max-w-7xl px-4 pb-14 sm:px-6">
-        <h2 className="text-2xl font-bold tracking-tight text-ink-900">Şəhərlər</h2>
+      <section className="mx-auto w-full max-w-7xl px-4 pb-9 sm:px-6 sm:pb-14">
+        <h2 className="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">Şəhərlər</h2>
         <p className="mt-1 text-sm text-ink-500">Bölgəni seç, mövcud meydançaları gör.</p>
 
         <div className="mt-5 flex flex-wrap gap-2">
@@ -275,8 +275,8 @@ export default function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6">
-        <div className="relative overflow-hidden rounded-xl bg-brand-800 px-6 py-12 sm:px-12">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-10 sm:px-6 sm:pb-16">
+        <div className="relative overflow-hidden rounded-xl bg-brand-800 px-5 py-9 sm:px-12 sm:py-12">
           <div className="pitch-surface absolute inset-0 opacity-30" aria-hidden="true" />
           <div className="relative flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">

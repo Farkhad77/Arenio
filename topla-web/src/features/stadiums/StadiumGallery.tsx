@@ -38,17 +38,24 @@ export function StadiumGallery({
 
   return (
     <>
-      <div className="grid h-64 grid-cols-4 grid-rows-2 gap-1.5 overflow-hidden rounded-lg sm:h-80">
+      {/* Mobil: yalnız böyük şəkil (üstündə "+N şəkil" sayğacı) — kiçik ekranda
+          4 sütunluq mozaika çox xırda görünürdü. sm-dən yuxarı: tam mozaika. */}
+      <div className="grid h-52 grid-cols-4 grid-rows-2 gap-1.5 overflow-hidden rounded-lg sm:h-80">
         <button
           type="button"
           onClick={() => setOpenIndex(0)}
           className={cn(
-            'relative overflow-hidden bg-brand-800',
-            rest.length ? 'col-span-2 row-span-2' : 'col-span-4 row-span-2',
+            'relative col-span-4 row-span-2 overflow-hidden bg-brand-800',
+            rest.length ? 'sm:col-span-2' : '',
           )}
           aria-label={`${stadiumName} — böyük şəkil`}
         >
           <PitchImage src={main?.imageUrl} alt={stadiumName} eager className="size-full" />
+          {rest.length ? (
+            <span className="absolute bottom-2.5 right-2.5 rounded-full bg-ink-900/70 px-2.5 py-1 text-2xs font-bold text-white backdrop-blur-sm sm:hidden">
+              +{rest.length} şəkil
+            </span>
+          ) : null}
         </button>
 
         {rest.slice(0, 4).map((image, index) => (
@@ -56,7 +63,7 @@ export function StadiumGallery({
             key={image.id}
             type="button"
             onClick={() => setOpenIndex(index + 1)}
-            className="relative overflow-hidden bg-brand-800"
+            className="relative hidden overflow-hidden bg-brand-800 sm:block"
             aria-label={`${stadiumName} — şəkil ${index + 2}`}
           >
             <PitchImage src={image.imageUrl} alt={`${stadiumName} ${index + 2}`} className="size-full" />

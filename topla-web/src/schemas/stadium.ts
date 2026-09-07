@@ -32,13 +32,15 @@ export const stadiumFormSchema = z
     minBookingMinutes: z.coerce
       .number()
       .int('Tam ədəd olmalıdır')
-      .min(30, 'Minimum 30 dəqiqə')
-      .max(480, 'Maksimum 8 saat'),
+      .min(60, 'Minimum 1 saat')
+      .max(480, 'Maksimum 8 saat')
+      .multipleOf(60, 'Müddət tam saatlarla olmalıdır'),
     maxBookingMinutes: z.coerce
       .number()
       .int('Tam ədəd olmalıdır')
-      .min(30, 'Minimum 30 dəqiqə')
-      .max(720, 'Maksimum 12 saat'),
+      .min(60, 'Minimum 1 saat')
+      .max(720, 'Maksimum 12 saat')
+      .multipleOf(60, 'Müddət tam saatlarla olmalıdır'),
   })
   .refine((values) => values.closeTime !== values.openTime, {
     message: 'Açılış və bağlanış saatı eyni ola bilməz',

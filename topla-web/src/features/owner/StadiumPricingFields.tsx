@@ -1,10 +1,18 @@
-import type { UseFormReturn } from 'react-hook-form'
-import { Card, CardBody, CardHeader, Field, FormRow, Input } from '@/components/ui'
+import { Controller, type UseFormReturn } from 'react-hook-form'
+import { Card, CardBody, CardHeader, Field, FormRow, Input, SimpleSelect } from '@/components/ui'
+import { formatDuration } from '@/utils/format'
 import type { StadiumFormValues } from '@/schemas/stadium'
+
+/** Bron müddəti yalnız tam saatlarla ola bilər — 1..6 saat seçimi kifayətdir. */
+const HOUR_OPTIONS = [60, 120, 180, 240, 300, 360].map((minutes) => ({
+  value: String(minutes),
+  label: formatDuration(minutes),
+}))
 
 export function StadiumPricingFields({ form }: { form: UseFormReturn<StadiumFormValues> }) {
   const {
     register,
+    control,
     formState: { errors },
   } = form
 
@@ -33,30 +41,40 @@ export function StadiumPricingFields({ form }: { form: UseFormReturn<StadiumForm
           </Field>
 
           <FormRow>
-            <Field label="Minimum bron (dəqiqə)" required error={errors.minBookingMinutes?.message}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  type="number"
-                  step="30"
-                  min={30}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  {...register('minBookingMinutes')}
+            <Field label="Minimum bron müddəti" required error={errors.minBookingMinutes?.message}>
+              {({ id, invalid }) => (
+                <Controller
+                  control={control}
+                  name="minBookingMinutes"
+                  render={({ field }) => (
+                    <SimpleSelect
+                      id={id}
+                      invalid={invalid}
+                      ariaLabel="Minimum bron müddəti"
+                      value={String(field.value ?? 60)}
+                      onValueChange={(next) => field.onChange(Number(next))}
+                      options={HOUR_OPTIONS}
+                    />
+                  )}
                 />
               )}
             </Field>
 
-            <Field label="Maksimum bron (dəqiqə)" required error={errors.maxBookingMinutes?.message}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  type="number"
-                  step="30"
-                  min={30}
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  {...register('maxBookingMinutes')}
+            <Field label="Maksimum bron müddəti" required error={errors.maxBookingMinutes?.message}>
+              {({ id, invalid }) => (
+                <Controller
+                  control={control}
+                  name="maxBookingMinutes"
+                  render={({ field }) => (
+                    <SimpleSelect
+                      id={id}
+                      invalid={invalid}
+                      ariaLabel="Maksimum bron müddəti"
+                      value={String(field.value ?? 120)}
+                      onValueChange={(next) => field.onChange(Number(next))}
+                      options={HOUR_OPTIONS}
+                    />
+                  )}
                 />
               )}
             </Field>

@@ -31,6 +31,9 @@ namespace Arenio.Application.Validations.BookingValidations
             RuleFor(x => x.DurationMinutes)
             .GreaterThan(0)
             .WithMessage("Booking müddəti 0-dan böyük olmalıdır.")
+            // Yalnız tam saatlar qəbul olunur (60, 120, 180, ...).
+            .Must(duration => duration % 60 == 0)
+            .WithMessage("Booking müddəti yalnız tam saatlarla ola bilər (1 saat, 2 saat, 3 saat...).")
             .MustAsync(async (dto, duration, cancellationToken) =>
             {
                 var response = await _stadiumService.GetById(dto.StadiumId);

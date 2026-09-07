@@ -62,10 +62,15 @@ export function timeOnlyToMinutes(value: string): number {
   return Number(h) * 60 + Number(m)
 }
 
+/**
+ * Bron müddəti yalnız tam saatlarla seçilir (backend validatoru da bunu tələb edir).
+ * Stadionun min-i tam saata yuvarlaqlaşdırılır (90 → 120), max-ı aşağı salınır (150 → 120);
+ * yuxarı hədd stadionun öz MaxBookingMinutes dəyəridir — süni limit yoxdur.
+ */
 export function durationOptionsFor(min: number, max: number): number[] {
-  const step = 30
-  const safeMin = Math.max(30, min || 60)
-  const safeMax = Math.max(safeMin, max || safeMin)
+  const step = 60
+  const safeMin = Math.max(step, Math.ceil((min || step) / step) * step)
+  const safeMax = Math.max(safeMin, Math.floor((max || safeMin) / step) * step)
   const options: number[] = []
   for (let value = safeMin; value <= safeMax; value += step) options.push(value)
   return options.length ? options : [safeMin]
