@@ -9,6 +9,7 @@ import {
   SimpleSelect,
   Textarea,
 } from '@/components/ui'
+import { LocationPickerMap } from './LocationPickerMap'
 import { StadiumPricingFields } from './StadiumPricingFields'
 import { CITIES, STADIUM_SIZES, SURFACE_TYPES } from '@/utils/constants'
 import type { StadiumFormValues } from '@/schemas/stadium'
@@ -21,8 +22,19 @@ export function StadiumFormFields({ form }: { form: UseFormReturn<StadiumFormVal
   const {
     register,
     control,
+    watch,
+    setValue,
     formState: { errors },
   } = form
+
+  // Inputlar hələ yazılarkən string ola bilir — xəritə üçün rəqəmə çevrilir.
+  const latitude = Number(watch('latitude'))
+  const longitude = Number(watch('longitude'))
+
+  function handleMapPick(nextLatitude: number, nextLongitude: number) {
+    setValue('latitude', nextLatitude, { shouldValidate: true, shouldDirty: true })
+    setValue('longitude', nextLongitude, { shouldValidate: true, shouldDirty: true })
+  }
 
   return (
     <div className="space-y-5">
@@ -104,9 +116,14 @@ export function StadiumFormFields({ form }: { form: UseFormReturn<StadiumFormVal
       <Card>
         <CardHeader
           title="Yer"
-          description="Koordinatları Google Maps-də nöqtəyə sağ klik edib kopyalaya bilərsən."
+          description="Stadionun yerini xəritədən klikləyərək seç — koordinatlar avtomatik dolur."
         />
         <CardBody className="space-y-4">
+          <LocationPickerMap
+            latitude={latitude}
+            longitude={longitude}
+            onPick={handleMapPick}
+          />
           <FormRow>
             <Field label="Şəhər" required error={errors.city?.message}>
               {({ id, invalid }) => (
