@@ -13,12 +13,13 @@ export const stadiumFormSchema = z
       .max(1500, 'Təsvir çox uzundur'),
     city: z.string().min(2, 'Şəhər tələb olunur'),
     address: z.string().min(5, 'Ünvanı tam yaz'),
+    // Koordinatlar UI-da əl ilə yazılmır — xəritədən marker qoyulanda dolur.
     latitude: z.coerce
-      .number()
+      .number({ invalid_type_error: 'Xəritədən stadionun yerini seç' })
       .min(-90, 'Enlik -90 ilə 90 arasında olmalıdır')
       .max(90, 'Enlik -90 ilə 90 arasında olmalıdır'),
     longitude: z.coerce
-      .number()
+      .number({ invalid_type_error: 'Xəritədən stadionun yerini seç' })
       .min(-180, 'Uzunluq -180 ilə 180 arasında olmalıdır')
       .max(180, 'Uzunluq -180 ilə 180 arasında olmalıdır'),
     pricePerHour: z.coerce
