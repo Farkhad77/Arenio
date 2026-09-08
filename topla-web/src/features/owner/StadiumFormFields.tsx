@@ -27,9 +27,11 @@ export function StadiumFormFields({ form }: { form: UseFormReturn<StadiumFormVal
     formState: { errors },
   } = form
 
-  // Inputlar hələ yazılarkən string ola bilir — xəritə üçün rəqəmə çevrilir.
+  // Form dəyəri string ola bilir — xəritə üçün rəqəmə çevrilir.
   const latitude = Number(watch('latitude'))
   const longitude = Number(watch('longitude'))
+  const hasPoint =
+    Number.isFinite(latitude) && Number.isFinite(longitude) && (latitude !== 0 || longitude !== 0)
 
   function handleMapPick(nextLatitude: number, nextLongitude: number) {
     setValue('latitude', nextLatitude, { shouldValidate: true, shouldDirty: true })
@@ -116,7 +118,7 @@ export function StadiumFormFields({ form }: { form: UseFormReturn<StadiumFormVal
       <Card>
         <CardHeader
           title="Yer"
-          description="Stadionun yerini xəritədən klikləyərək seç — koordinatlar avtomatik dolur."
+          description="Stadionun yerini xəritədən klikləyərək seç — marker qoyduğun nöqtə saxlanılır."
         />
         <CardBody className="space-y-4">
           <LocationPickerMap
@@ -158,37 +160,25 @@ export function StadiumFormFields({ form }: { form: UseFormReturn<StadiumFormVal
             </Field>
           </FormRow>
 
-          <FormRow>
-            <Field label="Enlik (latitude)" required error={errors.latitude?.message}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  type="number"
-                  step="0.000001"
-                  inputMode="decimal"
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  placeholder="40.409264"
-                  {...register('latitude')}
-                />
-              )}
-            </Field>
+          {/* Koordinatlar əl ilə daxil edilmir — yalnız xəritədən seçilir.
+              Dəyərlər formada gizli saxlanılır ki, RHF onları izləsin. */}
+          <input type="hidden" {...register('latitude')} />
+          <input type="hidden" {...register('longitude')} />
 
-            <Field label="Uzunluq (longitude)" required error={errors.longitude?.message}>
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  type="number"
-                  step="0.000001"
-                  inputMode="decimal"
-                  aria-describedby={describedBy}
-                  invalid={invalid}
-                  placeholder="49.867092"
-                  {...register('longitude')}
-                />
-              )}
-            </Field>
-          </FormRow>
+          {hasPoint ? (
+            <p className="text-xs text-ink-500">
+              Seçilmiş nöqtə:{' '}
+              <span className="font-semibold tabular-nums text-ink-700">
+                {latitude.toFixed(6)}, {longitude.toFixed(6)}
+              </span>
+            </p>
+          ) : null}
+
+          {errors.latitude || errors.longitude ? (
+            <p className="text-xs font-semibold text-danger">
+              Xəritədən stadionun yerini seç — markersiz stadion yadda saxlanılmır.
+            </p>
+          ) : null}
         </CardBody>
       </Card>
 
